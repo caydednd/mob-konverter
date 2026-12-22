@@ -1,0 +1,17 @@
+# Vorlagen und Referenzen bleiben hier.
+#
+# test/reference/ sind aus einer laufenden Welt exportierte Actors; sie
+# tragen Kompendiumsinhalte des dnd5e-Systems und den Namen dieser Welt.
+# test/fixtures/ sind abgetippte Statblöcke - teils SRD, teils Homebrew
+# ungeklärter Herkunft, teils fremde Übersetzungen.
+#
+# Nichts davon ist unseres, also wird nichts davon weitergegeben. Die Tests
+# brauchen es und laufen deshalb nur lokal; siehe TESTEN.md.
+test/reference/
+test/fixtures/
+out/
+
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

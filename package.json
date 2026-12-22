@@ -1,0 +1,18 @@
+{
+  "name": "statblock2foundry",
+  "version": "0.1.0",
+  "description": "Converts D&D stat block text into Foundry VTT dnd5e NPC actors",
+  "private": true,
+  "type": "commonjs",
+  "main": "src/parser.js",
+  "scripts": {
+    "test": "node --test test/",
+    "parse": "node test/run.js",
+    "convert": "node bin/convert.js",
+    "build:web": "node tools/build-web.js",
+    "probe": "node tools/probe.js"
+  },
+  "bin": {
+    "statblock2foundry": "bin/convert.js"
+  }
+}

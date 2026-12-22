@@ -1,0 +1,39 @@
+{
+  "id": "mob-konverter",
+  "title": "Mob-Konverter",
+  "description": "Fügt Statblöcke und Zauber als Text ein und legt daraus NPCs und Zauber-Items an. Prüft die Zahlen gegeneinander, bevor etwas in die Welt kommt. Liest Deutsch und Englisch.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "caydednd",
+      "url": "https://github.com/caydednd/mob-konverter"
+    }
+  ],
+  "url": "https://github.com/caydednd/mob-konverter",
+  "readme": "https://github.com/caydednd/mob-konverter#readme",
+  "manifest": "https://github.com/caydednd/mob-konverter/releases/latest/download/module.json",
+  "download": "https://github.com/caydednd/mob-konverter/releases/download/v1.0.0/mob-konverter.zip",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14.363"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "4.0.0",
+          "verified": "5.3.3"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/mob-konverter.js"
+  ],
+  "styles": [
+    "styles/mob-konverter.css"
+  ]
+}

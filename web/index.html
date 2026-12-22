@@ -1,0 +1,4802 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mob-Konverter — Statblock zu Foundry</title>
+<style>
+  :root {
+    --bg: #15161a;
+    --panel: #1d1f25;
+    --panel-2: #24262e;
+    --line: #32353f;
+    --ink: #e6e3dc;
+    --dim: #9a9690;
+    --accent: #c8963e;
+    --accent-dim: #8a6a2d;
+    --ok: #6fa860;
+    --warn: #d4a03c;
+    --bad: #c4604f;
+    --mono: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 18px 24px;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 19px;
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: .2px;
+  }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--dim); font-size: 13px; }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 20px 24px 40px;
+    align-items: start;
+    max-width: 1500px;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .panel > h2 {
+    margin: 0;
+    padding: 11px 15px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--dim);
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .body { padding: 15px; }
+
+  textarea {
+    width: 100%;
+    min-height: 460px;
+    resize: vertical;
+    background: #121319;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 13px;
+    font: 13px/1.6 var(--mono);
+    tab-size: 2;
+  }
+  textarea:focus { outline: none; border-color: var(--accent-dim); }
+  textarea.drop { border-color: var(--accent); background: #171922; }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 13px; }
+  button {
+    font: inherit;
+    font-weight: 550;
+    border-radius: 6px;
+    padding: 9px 17px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent-dim); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1b1403;
+  }
+  button.primary:hover:not(:disabled) { background: #d9a74b; }
+  button:disabled { opacity: .45; cursor: default; }
+
+  .hint { color: var(--dim); font-size: 12.5px; }
+  .empty { color: var(--dim); padding: 28px 4px; text-align: center; }
+
+  .name { font-size: 21px; font-weight: 600; margin: 0 0 2px; }
+  .meta { color: var(--dim); font-size: 13.5px; margin-bottom: 14px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 4px;
+    text-align: center;
+  }
+  .stat b { display: block; font-size: 16px; font-weight: 600; }
+  .stat span {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-top: 1px;
+  }
+
+  .group { margin-top: 15px; }
+  .group > h3 {
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 0 0 7px;
+    font-weight: 600;
+  }
+  ul.entries { list-style: none; margin: 0; padding: 0; }
+  ul.entries li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    margin-bottom: 5px;
+    background: var(--panel-2);
+  }
+  ul.entries .label { font-weight: 550; }
+  ul.entries .num { font: 12.5px var(--mono); color: var(--accent); white-space: nowrap; }
+
+  .note {
+    border-radius: 6px;
+    padding: 11px 13px;
+    margin-bottom: 13px;
+    font-size: 13.5px;
+    border: 1px solid;
+  }
+  .note.ok { border-color: #3c5736; background: #1b2419; color: #b6d6aa; }
+  .note.warn { border-color: #5c4a22; background: #251f12; color: #e8ca8a; }
+  .note.bad { border-color: #5e3029; background: #241715; color: #e6a79c; }
+  .note b { display: block; margin-bottom: 4px; }
+  .note ul { margin: 6px 0 0; padding-left: 19px; }
+  .note li { font: 12.5px var(--mono); margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mob<span>-</span>Konverter</h1>
+  <div class="sub">Statblock einfügen → Foundry-NPC herunterladen · dnd5e 5.3.3</div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Statblock</h2>
+    <div class="body">
+      <textarea id="input" spellcheck="false"
+        placeholder="Statblock hier einfügen — oder eine .txt-Datei hierher ziehen.
+
+Beispiel:
+
+Goblin Boss
+Small humanoid (goblinoid), neutral evil
+Armor Class 17 (chain shirt, shield)
+Hit Points 21 (6d6)
+Speed 30 ft.
+STR DEX CON INT WIS CHA
+10 (+0) 14 (+2) 10 (+0) 10 (+0) 8 (-1) 10 (+0)
+Skills Stealth +6
+Senses darkvision 60 ft., passive Perception 9
+Languages Common, Goblin
+Challenge 1 (200 XP)
+..."></textarea>
+      <div class="row">
+        <button class="primary" id="convert">Umwandeln</button>
+        <button id="demo">Beispiel laden</button>
+        <button id="clear">Leeren</button>
+      </div>
+      <div class="row hint">
+        Erkennt beide Statblock-Generationen, 2014 und 2024. Mehrere Statblöcke nacheinander gehen auch — getrennt wird automatisch.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Ergebnis</h2>
+    <div class="body" id="output">
+      <div class="empty">Noch nichts umgewandelt.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+var __defs = {};
+var __cache = {};
+function require(name) {
+  var key = name.replace(/^\.\//, '').replace(/\.js$/, '');
+  if (__cache[key]) return __cache[key].exports;
+  if (!__defs[key]) throw new Error('Unbekanntes Modul: ' + name);
+  var m = { exports: {} };
+  __cache[key] = m;
+  __defs[key](m, m.exports, require);
+  return m.exports;
+}
+
+__defs["vocab"] = function (module, exports, require) {
+'use strict';
+
+/*
+ * German words for everything the parser looks for.
+ *
+ * Built against two real stat blocks that disagree with each other almost
+ * everywhere: the official Ulisses layout ("Rüstungsklasse 15", "5w8",
+ * "9 m") and the one mythical.ink prints ("Rüstungsklasse: 17", "18W10",
+ * a bare "3"). Both are German, both are in use, so both have to work.
+ *
+ * Nothing here replaces the English words - they are alternatives beside
+ * them. A stat block that mixes the two, and the picture of the Gnoll does
+ * exactly that with "STR GES KON INT WEI CHA", still reads correctly.
+ */
+
+/** Escapes a word for use inside a regular expression. */
+const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** "a|b|c", longest first so "Rüstungsklasse" wins over a shorter prefix. */
+function alt(words) {
+  return words.slice().sort((a, b) => b.length - a.length).map(esc).join('|');
+}
+
+/*
+ * The labels that open a line of the header block.
+ *
+ * German stat blocks write the colon about half the time, so every label is
+ * read with and without one.
+ */
+const LABELS = {
+  ac: ['armor class', 'ac', 'rüstungsklasse', 'ruestungsklasse', 'rk'],
+  hp: ['hit points', 'hp', 'trefferpunkte', 'tp'],
+  speed: ['speed', 'bewegungsrate', 'geschwindigkeit', 'bewegung'],
+  saves: ['saving throws', 'saving throw', 'rettungswürfe', 'rettungswuerfe',
+    'rettungswurf', 'rw'],
+  skills: ['skills', 'skill', 'fertigkeiten', 'fertigkeit'],
+  vulnerabilities: ['damage vulnerabilities', 'vulnerabilities', 'vulnerability',
+    'schadensanfälligkeiten', 'schadensanfaelligkeiten', 'anfälligkeiten',
+    'anfaelligkeiten', 'verwundbarkeiten', 'verwundbarkeit'],
+  resistances: ['damage resistances', 'resistances', 'resistance',
+    'schadensresistenzen', 'resistenzen', 'schadenswiderstände',
+    'schadenswiderstaende', 'widerstände', 'widerstaende'],
+  immunities: ['damage immunities', 'immunities', 'immunity',
+    'schadensimmunitäten', 'schadensimmunitaeten', 'immunitäten', 'immunitaeten'],
+  conditionImmunities: ['condition immunities', 'condition immunity',
+    'zustandsimmunitäten', 'zustandsimmunitaeten', 'zustandsimmunität',
+    'zustandsimmunitaet'],
+  senses: ['senses', 'sense', 'sinne', 'sinn'],
+  languages: ['languages', 'language', 'sprachen', 'sprache'],
+  cr: ['challenge rating', 'challenge', 'cr', 'herausforderungsgrad', 'hg'],
+  pb: ['proficiency bonus', 'übungsbonus', 'uebungsbonus', 'kompetenzbonus'],
+  initiative: ['initiative'],
+};
+
+/*
+ * Speeds that German stat blocks give a line of their own.
+ * mythical.ink prints "Schwimmgeschwindigkeit: 12" instead of folding it
+ * into the speed line the way the books do.
+ */
+const SPEED_LINES = {
+  walk: ['gehgeschwindigkeit', 'laufgeschwindigkeit'],
+  fly: ['fluggeschwindigkeit', 'fliegen'],
+  swim: ['schwimmgeschwindigkeit', 'schwimmen'],
+  climb: ['klettergeschwindigkeit', 'klettern'],
+  burrow: ['grabgeschwindigkeit', 'graben', 'wühlgeschwindigkeit',
+    'wuehlgeschwindigkeit'],
+};
+
+/** Movement modes as they appear inside a speed line. */
+const MOVE_WORDS = {
+  walk: 'walk', walking: 'walk', gehen: 'walk', laufen: 'walk',
+  fly: 'fly', flying: 'fly', fliegen: 'fly', flug: 'fly', fliegend: 'fly',
+  swim: 'swim', swimming: 'swim', schwimmen: 'swim', schwimmend: 'swim',
+  climb: 'climb', climbing: 'climb', klettern: 'climb', kletternd: 'climb',
+  burrow: 'burrow', burrowing: 'burrow', graben: 'burrow', grabend: 'burrow',
+  wühlen: 'burrow', wuehlen: 'burrow',
+};
+
+/*
+ * Ability names and their abbreviations.
+ *
+ * Three letters in the books ("GES"), two on mythical.ink ("GE"), and the
+ * picture of the Gnoll mixes English "STR" with German "GES" on one line.
+ */
+const ABILITY_WORDS = {
+  str: ['str', 'st', 'stä', 'stae', 'strength', 'stärke', 'staerke'],
+  dex: ['dex', 'dx', 'ges', 'ge', 'dexterity', 'geschicklichkeit'],
+  con: ['con', 'kon', 'ko', 'cn', 'constitution', 'konstitution'],
+  int: ['int', 'in', 'intelligence', 'intelligenz'],
+  wis: ['wis', 'wei', 'we', 'ws', 'wisdom', 'weisheit'],
+  cha: ['cha', 'ch', 'charisma'],
+};
+
+/** Foundry skill keys by their German and English names. */
+const SKILL_WORDS = {
+  acr: ['acrobatics', 'akrobatik'],
+  ani: ['animal handling', 'mit tieren umgehen', 'umgang mit tieren', 'tierkunde'],
+  arc: ['arcana', 'arkane kunde', 'arkanes wissen', 'magiekunde'],
+  ath: ['athletics', 'athletik'],
+  dec: ['deception', 'täuschen', 'taeuschen', 'täuschung', 'taeuschung'],
+  his: ['history', 'geschichte'],
+  ins: ['insight', 'motiv erkennen', 'einsicht'],
+  itm: ['intimidation', 'einschüchtern', 'einschuechtern', 'einschüchterung',
+    'einschuechterung'],
+  inv: ['investigation', 'nachforschen', 'nachforschungen', 'untersuchen'],
+  med: ['medicine', 'heilkunde', 'medizin'],
+  nat: ['nature', 'naturkunde', 'natur'],
+  prc: ['perception', 'wahrnehmung'],
+  prf: ['performance', 'auftreten', 'darbietung'],
+  per: ['persuasion', 'überzeugen', 'ueberzeugen', 'überredung', 'ueberredung'],
+  rel: ['religion'],
+  slt: ['sleight of hand', 'fingerfertigkeit'],
+  ste: ['stealth', 'heimlichkeit', 'schleichen'],
+  sur: ['survival', 'überlebenskunst', 'ueberlebenskunst', 'überleben', 'ueberleben'],
+};
+
+/*
+ * Damage types. German builds one word out of type and damage
+ * ("Wuchtschaden"), so the stem is what gets matched and the "-schaden"
+ * ending is optional.
+ */
+const DAMAGE_WORDS = {
+  acid: ['acid', 'säure', 'saeure'],
+  bludgeoning: ['bludgeoning', 'wucht'],
+  cold: ['cold', 'kälte', 'kaelte'],
+  fire: ['fire', 'feuer'],
+  force: ['force', 'energie', 'macht', 'wucht-energie'],
+  lightning: ['lightning', 'blitz'],
+  necrotic: ['necrotic', 'nekrotisch', 'nekrotischer', 'nekrotischen'],
+  piercing: ['piercing', 'stich'],
+  poison: ['poison', 'gift'],
+  psychic: ['psychic', 'psychisch', 'psychischer', 'psychischen'],
+  radiant: ['radiant', 'gleißend', 'gleissend', 'gleißender', 'gleissender',
+    'gleißenden', 'gleissenden', 'strahlend', 'strahlender', 'strahlenden'],
+  slashing: ['slashing', 'hieb'],
+  thunder: ['thunder', 'donner'],
+};
+
+const SENSE_WORDS = {
+  darkvision: ['darkvision', 'dunkelsicht'],
+  blindsight: ['blindsight', 'blindsicht'],
+  tremorsense: ['tremorsense', 'erschütterungssinn', 'erschuetterungssinn'],
+  truesight: ['truesight', 'wahrer blick', 'wahre sicht'],
+};
+
+const SIZE_WORDS = {
+  tiny: ['tiny', 'winzig'],
+  sm: ['small', 'klein'],
+  med: ['medium', 'mittelgroß', 'mittelgross', 'mittel'],
+  lg: ['large', 'groß', 'gross'],
+  huge: ['huge', 'riesig', 'riesengroß', 'riesengross'],
+  grg: ['gargantuan', 'gigantisch', 'kolossal'],
+};
+
+/** Creature types, German name to the key Foundry stores. */
+const TYPE_WORDS = {
+  aberration: ['aberration'],
+  beast: ['beast', 'bestie', 'tier'],
+  celestial: ['celestial', 'himmlischer', 'himmelswesen', 'himmlisches wesen'],
+  construct: ['construct', 'konstrukt'],
+  dragon: ['dragon', 'drache'],
+  elemental: ['elemental', 'elementar', 'elementarwesen'],
+  fey: ['fey', 'fee', 'feenwesen'],
+  fiend: ['fiend', 'unhold', 'scheusal'],
+  giant: ['giant', 'riese'],
+  humanoid: ['humanoid', 'humanoider'],
+  monstrosity: ['monstrosity', 'monstrosität', 'monstrositaet', 'ungeheuer'],
+  ooze: ['ooze', 'schlick', 'schleim'],
+  plant: ['plant', 'pflanze'],
+  undead: ['undead', 'untoter', 'untote', 'untotes'],
+};
+
+/** Section headings. */
+const SECTION_WORDS = {
+  traits: ['traits', 'trait', 'special abilities', 'abilities', 'eigenschaften',
+    'eigenschaft', 'besondere eigenschaften', 'merkmale', 'fähigkeiten',
+    'faehigkeiten'],
+  actions: ['actions', 'action', 'aktionen', 'aktion'],
+  bonusActions: ['bonus actions', 'bonus action', 'bonusaktionen', 'bonusaktion',
+    'bonus-aktionen', 'bonus-aktion'],
+  reactions: ['reactions', 'reaction', 'reaktionen', 'reaktion'],
+  legendaryActions: ['legendary actions', 'legendary action', 'legendäre aktionen',
+    'legendaere aktionen', 'legendäre aktion', 'legendaere aktion'],
+  lairActions: ['lair actions', 'lair action', 'hort-aktionen', 'hortaktionen',
+    'unterschlupf-aktionen', 'unterschlupfaktionen', 'hort-aktion'],
+  mythicActions: ['mythic actions', 'mythic action', 'mythische aktionen',
+    'mythische aktion'],
+  villainActions: ['villain actions', 'villain action', 'schurkenaktionen',
+    'schurken-aktionen'],
+};
+
+/** Words that mark the attack line, and what kind of attack it is. */
+const ATTACK_WORDS = {
+  melee: ['melee', 'nahkampf'],
+  ranged: ['ranged', 'fernkampf'],
+  weapon: ['weapon', 'waffen'],
+  spell: ['spell', 'zauber'],
+};
+
+/** Single words the parser needs in both languages. */
+const WORDS = {
+  hit: ['hit', 'treffer'],
+  toHit: ['to hit', 'zum treffen', 'zu treffen'],
+  reach: ['reach', 'reichweite'],
+  range: ['range', 'reichweite', 'entfernung'],
+  damage: ['damage', 'schaden'],
+  save: ['saving throw', 'save', 'rettungswurf'],
+  dc: ['dc', 'sg', 'schwierigkeitsgrad'],
+  day: ['day', 'tag'],
+  rest: ['rest', 'rast'],
+  hour: ['hour', 'stunde'],
+  minute: ['minute'],
+  turn: ['turn', 'zug'],
+  recharge: ['recharge', 'aufladung', 'auflädt', 'aufgeladen'],
+  costs: ['costs', 'cost', 'kostet', 'kosten'],
+  action: ['action', 'actions', 'aktion', 'aktionen'],
+  nonmagical: ['nonmagical', 'non-magical', 'nichtmagisch', 'nichtmagische',
+    'nichtmagischen', 'nicht-magisch', 'nicht magische', 'nicht magischen'],
+  telepathy: ['telepathy', 'telepathie'],
+  passivePerception: ['passive perception', 'passive wahrnehmung'],
+  understands: ['understands', 'speaks', 'knows', 'versteht', 'spricht', 'kennt'],
+  none: ['none', 'keine', 'kein'],
+  xp: ['xp', 'ep', 'erfahrungspunkte'],
+  swarm: ['swarm', 'schwarm'],
+  and: ['and', 'or', 'und', 'oder'],
+  twoHands: ['two hands', 'zweihändig', 'zweihaendig', 'beidhändig', 'beidhaendig'],
+  level: ['level', 'grad', 'stufe'],
+};
+
+/*
+ * Spells.
+ *
+ * A spell's own block looks nothing like a stat block: it opens with its
+ * level and school, then four labelled lines, then prose. Measured against
+ * the dnd5e compendium, not guessed - the keys below are the ones Foundry
+ * actually stores.
+ */
+
+/** Schools of magic, by the three-letter key Foundry keeps. */
+const SCHOOL_WORDS = {
+  abj: ['abjuration', 'bannmagie', 'abjuration'],
+  con: ['conjuration', 'beschwörung', 'beschwoerung', 'hervorrufung von kreaturen'],
+  div: ['divination', 'erkenntnismagie', 'weissagung', 'divination'],
+  enc: ['enchantment', 'verzauberung', 'bezauberung'],
+  evo: ['evocation', 'hervorrufung'],
+  ill: ['illusion', 'illusionsmagie'],
+  nec: ['necromancy', 'nekromantie', 'totenbeschwörung', 'totenbeschwoerung'],
+  trs: ['transmutation', 'verwandlung', 'verwandlungsmagie'],
+};
+
+/** Component letters. German writes G for gestisch where English writes S. */
+const COMPONENT_WORDS = {
+  vocal: ['v'],
+  somatic: ['s', 'g'],
+  material: ['m'],
+};
+
+/** Labels of the four lines under a spell's heading. */
+const SPELL_LABELS = {
+  castingTime: ['casting time', 'zeitaufwand', 'wirkzeit', 'zauberzeit'],
+  range: ['range', 'reichweite'],
+  components: ['components', 'komponenten'],
+  duration: ['duration', 'wirkungsdauer', 'dauer'],
+  classes: ['classes', 'klassen'],
+};
+
+/** Activation types, by the key Foundry stores. */
+const ACTIVATION_WORDS = {
+  action: ['action', 'aktion'],
+  bonus: ['bonus action', 'bonusaktion', 'bonus-aktion'],
+  reaction: ['reaction', 'reaktion'],
+  minute: ['minute', 'minutes', 'minuten'],
+  hour: ['hour', 'hours', 'stunde', 'stunden'],
+  day: ['day', 'days', 'tag', 'tage'],
+};
+
+/** Duration units, by the key Foundry stores. */
+const DURATION_WORDS = {
+  inst: ['instantaneous', 'augenblicklich', 'sofort', 'instant'],
+  round: ['round', 'rounds', 'runde', 'runden'],
+  turn: ['turn', 'turns', 'zug', 'züge', 'zuege'],
+  minute: ['minute', 'minutes', 'minuten'],
+  hour: ['hour', 'hours', 'stunde', 'stunden'],
+  day: ['day', 'days', 'tag', 'tage'],
+  month: ['month', 'months', 'monat', 'monate'],
+  year: ['year', 'years', 'jahr', 'jahre'],
+  perm: ['permanent', 'dauerhaft'],
+  disp: ['until dispelled', 'bis gebannt', 'bis zum bannen'],
+  spec: ['special', 'speziell', 'besonders'],
+};
+
+/** Range keywords that are not a distance. */
+const RANGE_WORDS = {
+  self: ['self', 'selbst'],
+  touch: ['touch', 'berührung', 'beruehrung'],
+  spec: ['special', 'speziell', 'sight', 'sicht', 'unlimited', 'unbegrenzt'],
+};
+
+/** Shapes of an area, by the key Foundry stores. */
+const SHAPE_WORDS = {
+  sphere: ['sphere', 'kugel', 'sphäre', 'sphaere'],
+  cube: ['cube', 'würfel', 'wuerfel'],
+  cone: ['cone', 'kegel'],
+  cylinder: ['cylinder', 'zylinder'],
+  line: ['line', 'linie'],
+  radius: ['radius', 'umkreis'],
+  square: ['square', 'quadrat'],
+};
+
+/** Single words a spell block needs. */
+const SPELL_WORDS = {
+  cantrip: ['cantrip', 'zaubertrick', 'zaubertricks'],
+  level: ['level', 'grad', 'grades', 'stufe'],
+  spell: ['spell', 'zauber'],
+  concentration: ['concentration', 'konzentration'],
+  ritual: ['ritual'],
+  upTo: ['up to', 'bis zu'],
+  higherLevels: ['at higher levels', 'using a higher-level spell slot',
+    'auf höheren graden', 'auf hoeheren graden', 'bei höheren graden'],
+};
+
+/*
+ * Conditions.
+ *
+ * The keys are the status ids dnd5e uses, read off CONFIG.statusEffects in a
+ * live world. German names follow the printed translation; where two are in
+ * use, both are listed.
+ */
+const CONDITION_WORDS = {
+  blinded: ['blinded', 'geblendet', 'blind'],
+  charmed: ['charmed', 'bezaubert', 'verzaubert'],
+  deafened: ['deafened', 'taub', 'ertaubt'],
+  frightened: ['frightened', 'verängstigt', 'veraengstigt', 'furchtsam'],
+  grappled: ['grappled', 'gepackt', 'umklammert'],
+  incapacitated: ['incapacitated', 'kampfunfähig', 'kampfunfaehig', 'handlungsunfähig'],
+  invisible: ['invisible', 'unsichtbar'],
+  paralyzed: ['paralyzed', 'paralysed', 'gelähmt', 'gelaehmt', 'paralysiert'],
+  petrified: ['petrified', 'versteinert'],
+  poisoned: ['poisoned', 'vergiftet'],
+  prone: ['prone', 'liegend', 'zu boden geworfen', 'zu boden'],
+  restrained: ['restrained', 'festgesetzt', 'festgehalten'],
+  stunned: ['stunned', 'betäubt', 'betaeubt'],
+  unconscious: ['unconscious', 'bewusstlos', 'ohnmächtig'],
+  exhaustion: ['exhaustion', 'erschöpfung', 'erschoepfung'],
+};
+
+/** Words that put a condition on a target, rather than mention it. */
+const CONDITION_TRIGGERS = [
+  'is', 'are', 'becomes', 'become', 'be', 'falls', 'knocked',
+  'ist', 'sind', 'wird', 'werden', 'gilt', 'gelten',
+];
+
+/** Words that mean the opposite: the creature is NOT given the condition. */
+const CONDITION_NEGATIONS = [
+  'immune', 'immunity', 'resistant', 'resistance', 'cannot', "can't", 'never',
+  'immun', 'immunität', 'immunitaet', 'resistent', 'kann nicht',
+  'ends', 'endet', 'no longer', 'nicht mehr', 'nicht länger',
+];
+
+/** How long a condition lasts, as the books word it. */
+const DURATION_PHRASES = {
+  nextTurnEnd: ['until the end of its next turn', 'until the end of their next turn',
+    'bis zum ende seines nächsten zuges', 'bis zum ende seines naechsten zuges',
+    'bis zum ende ihres nächsten zuges'],
+  nextTurnStart: ['until the start of its next turn', 'until the start of their next turn',
+    'bis zum beginn seines nächsten zuges', 'bis zum beginn seines naechsten zuges'],
+};
+
+module.exports = {
+  alt, esc,
+  LABELS, SPEED_LINES, MOVE_WORDS, ABILITY_WORDS, SKILL_WORDS, DAMAGE_WORDS,
+  SENSE_WORDS, SIZE_WORDS, TYPE_WORDS, SECTION_WORDS, ATTACK_WORDS, WORDS,
+  CONDITION_WORDS, CONDITION_TRIGGERS, CONDITION_NEGATIONS, DURATION_PHRASES,
+  SCHOOL_WORDS, COMPONENT_WORDS, SPELL_LABELS, ACTIVATION_WORDS,
+  DURATION_WORDS, RANGE_WORDS, SHAPE_WORDS, SPELL_WORDS,
+};
+
+};
+
+__defs["units"] = function (module, exports, require) {
+'use strict';
+
+/*
+ * Distances, in whichever unit the stat block prints them.
+ *
+ * German stat blocks are written in metres, Foundry's dnd5e stores feet
+ * unless a world is set to metric - and the world this was built against is
+ * not. So metres are converted on the way in, and nothing downstream has to
+ * know which language the text was.
+ *
+ * The conversion is the one the rules themselves use: 5 ft is 1.5 m. That is
+ * not the physical 1.524, and using the physical one would turn a clean 9 m
+ * into 29.5 ft. Every distance in the printed tables comes out whole:
+ *
+ *   1.5 m -> 5 ft     9 m -> 30 ft     18 m -> 60 ft
+ *     3 m -> 10 ft   12 m -> 40 ft     45 m -> 150 ft
+ */
+
+const FEET_PER_METRE = 10 / 3;
+
+/** The units a distance may carry, for use inside a larger pattern. */
+const UNIT = "ft\\.?|feet|foot|'|m\\.?|meter|metern|meters|metres";
+
+/** "1,5" and "1.5" are the same number; German writes the comma. */
+function number(raw) {
+  if (raw === null || raw === undefined) return null;
+  const n = Number(String(raw).trim().replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** True when this unit word means metres. */
+function isMetric(unit) {
+  return !!unit && /^m/i.test(String(unit).trim());
+}
+
+/**
+ * A distance in feet.
+ *
+ * `metricDefault` decides what a bare number means. mythical.ink prints
+ * "Geschwindigkeit: 3" with no unit at all, and in a German stat block that
+ * is 3 metres, not 3 feet - read as feet the Aboleth would crawl at half a
+ * pace instead of its proper ten.
+ */
+function toFeet(raw, unit, metricDefault) {
+  const n = number(raw);
+  if (n === null) return null;
+  const metric = unit ? isMetric(unit) : !!metricDefault;
+  return metric ? Math.round(n * FEET_PER_METRE) : n;
+}
+
+module.exports = { toFeet, number, isMetric, UNIT, FEET_PER_METRE };
+
+};
+
+__defs["constants"] = function (module, exports, require) {
+'use strict';
+
+// Foundry dnd5e size keys
+const SIZES = {
+  tiny: 'tiny', small: 'sm', medium: 'med',
+  large: 'lg', huge: 'huge', gargantuan: 'grg',
+};
+
+const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+
+// Foundry dnd5e skill keys
+const SKILLS = {
+  'acrobatics': 'acr', 'animal handling': 'ani', 'arcana': 'arc',
+  'athletics': 'ath', 'deception': 'dec', 'history': 'his',
+  'insight': 'ins', 'intimidation': 'itm', 'investigation': 'inv',
+  'medicine': 'med', 'nature': 'nat', 'perception': 'prc',
+  'performance': 'prf', 'persuasion': 'per', 'religion': 'rel',
+  'sleight of hand': 'slt', 'stealth': 'ste', 'survival': 'sur',
+};
+
+const MOVEMENT = ['walk', 'fly', 'swim', 'climb', 'burrow'];
+
+const SENSES = ['darkvision', 'blindsight', 'tremorsense', 'truesight'];
+
+/*
+ * Section headers as they appear in stat blocks, mapped to our field names.
+ *
+ * Built from the word lists so German and English headings are the same
+ * code path. Order matters: the longer, more specific headings are tested
+ * first, or "Aktionen" would swallow "Legendäre Aktionen".
+ */
+const { SECTION_WORDS, alt } = require('./vocab');
+
+const SECTIONS = [
+  'legendaryActions', 'mythicActions', 'lairActions', 'villainActions',
+  'bonusActions', 'reactions', 'actions', 'traits',
+].map((key) => [
+  new RegExp(`^(?:${alt(SECTION_WORDS[key])})$`, 'i'),
+  key,
+]);
+
+// CR -> proficiency bonus (2014 and 2024 agree on this table)
+function pbForCr(cr) {
+  if (cr === null || cr === undefined) return 2;
+  if (cr <= 4) return 2;
+  return 2 + Math.floor((cr - 1) / 4);
+}
+
+const DAMAGE_TYPES = [
+  'acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic',
+  'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder',
+];
+
+module.exports = {
+  SIZES, ABILITIES, SKILLS, MOVEMENT, SENSES, SECTIONS, DAMAGE_TYPES, pbForCr,
+};
+
+};
+
+__defs["header"] = function (module, exports, require) {
+'use strict';
+
+const { ABILITIES, MOVEMENT, pbForCr } = require('./constants');
+const { toFeet, number, UNIT } = require('./units');
+const V = require('./vocab');
+
+const { alt, LABELS, SPEED_LINES, MOVE_WORDS, ABILITY_WORDS, SKILL_WORDS,
+  DAMAGE_WORDS, SENSE_WORDS, SIZE_WORDS, TYPE_WORDS, WORDS } = V;
+
+/*
+ * Everything above the first trait or action.
+ *
+ * The patterns are built from the word lists in vocab.js rather than written
+ * out, so German and English are the same code path. A stat block that mixes
+ * the two - and the official German Gnoll does, with "STR GES KON INT WEI
+ * CHA" on one line - reads correctly without a special case.
+ */
+
+/** Turns {key: [words]} into {word: key} for looking a match back up. */
+function lookup(table) {
+  const map = {};
+  for (const [key, words] of Object.entries(table)) {
+    for (const w of words) map[w.toLowerCase()] = key;
+  }
+  return map;
+}
+
+/** Every word of a table, as one regex alternation. */
+function anyOf(table) {
+  return alt(Object.values(table).reduce((a, b) => a.concat(b), []));
+}
+
+const ABILITY_BY_WORD = lookup(ABILITY_WORDS);
+const SKILL_BY_WORD = lookup(SKILL_WORDS);
+const DAMAGE_BY_WORD = lookup(DAMAGE_WORDS);
+const SENSE_BY_WORD = lookup(SENSE_WORDS);
+const SIZE_BY_WORD = lookup(SIZE_WORDS);
+const TYPE_BY_WORD = lookup(TYPE_WORDS);
+
+const ANY_ABILITY = anyOf(ABILITY_WORDS);
+const ANY_SIZE = anyOf(SIZE_WORDS);
+const ANY_TYPE = anyOf(TYPE_WORDS);
+const ANY_SENSE = anyOf(SENSE_WORDS);
+
+// German inflects: "Mittelgroßer", "Große", "Humanoider". The stem is in the
+// word list and the ending is whatever letters follow it.
+const END = '[a-zäöüßA-ZÄÖÜ]*';
+
+/** A number as a stat block writes it: "1,5" or "1.5". */
+const NUM = '\\d+(?:[.,]\\d+)?';
+
+/** "1/2" | "0.5" | "3" -> number */
+function parseCr(raw) {
+  const s = String(raw).trim();
+  const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (frac) return Number(frac[1]) / Number(frac[2]);
+  return number(s);
+}
+
+/**
+ * Decides whether this stat block is written in German.
+ *
+ * It matters for distances: mythical.ink prints "Geschwindigkeit: 3" with no
+ * unit, and in a German block that is three metres. Read as feet the Aboleth
+ * would crawl at a third of its proper pace. The whole text is looked at
+ * before parsing starts, because the speed line may come before any other
+ * German word that would give it away.
+ */
+/*
+ * Is this text German?
+ *
+ * Decided for the whole text before any reading starts, because a bare
+ * number is a distance in metres in a German block and a distance in feet in
+ * an English one, and the line that carries it can come before any other
+ * German word.
+ *
+ * Spell blocks need their own words here. A spell carries no armour class and
+ * no actions, so with stat block words alone a German spell that writes "9 m"
+ * rather than "9 Metern" was read as nine feet - its cone came out a third of
+ * its size, and nothing said so. The labels below are a spell's own.
+ */
+const GERMAN_MARKERS = new RegExp(
+  '(?:^|\\n)\\s*(?:' + alt([
+    'rüstungsklasse', 'ruestungsklasse', 'trefferpunkte', 'bewegungsrate',
+    'geschwindigkeit', 'herausforderungsgrad', 'rettungswürfe', 'rettungswuerfe',
+    'fertigkeiten', 'sinne', 'sprachen', 'eigenschaften', 'aktionen',
+    'zeitaufwand', 'komponenten', 'wirkungsdauer', 'reichweite',
+  ]) + ')\\b', 'i'
+);
+
+/** Words that mark a German spell wherever they stand in the text. */
+const GERMAN_SPELL_WORDS =
+  /\bzaubertrick\b|\bgrades?\b|\bhervorrufung\b|\bbannmagie\b|\bbeschwörung\b|\berkenntnismagie\b|\bverzauberung\b|\bnekromantie\b|\bverwandlung\b/i;
+
+function looksGerman(text) {
+  return GERMAN_MARKERS.test(text)
+    || GERMAN_SPELL_WORDS.test(text)
+    || /\bzum\s+treffen\b|\btreffer:/i.test(text);
+}
+
+
+/** "Small humanoid (goblinoid), neutral evil" / "Große Aberration, rechtschaffen böse" */
+function parseTypeLine(line, out) {
+  const m = line.match(new RegExp(
+    `^(${ANY_SIZE})${END}\\s+`
+    + `(?:(${alt(WORDS.swarm)})${END}\\s+(?:of|von|aus)\\s+(${ANY_SIZE})${END}\\s+)?`
+    + `(${ANY_TYPE})${END}\\b\\s*(?:\\(([^)]*)\\))?\\s*(?:,\\s*(.+))?$`, 'i'
+  ));
+  if (!m) return false;
+  out.size = SIZE_BY_WORD[m[1].toLowerCase()];
+  out.type = TYPE_BY_WORD[m[4].toLowerCase()];
+  out.subtype = m[5] ? m[5].trim() : '';
+  out.alignment = m[6] ? m[6].trim() : '';
+  if (m[2]) out.swarm = SIZE_BY_WORD[m[3].toLowerCase()];
+  return true;
+}
+
+/*
+ * The words a stat block uses for a movement mode, mapped to Foundry's keys.
+ * Both the bare key and the -ing form appear in the wild, in both languages.
+ */
+const ANY_MODE = alt(Object.keys(MOVE_WORDS));
+
+/**
+ * Puts a speed entry written back to front the right way round.
+ *
+ * "Speed 150 ft., 300 ft., flying" names the mode after the distance, and the
+ * comma even splits the two apart. Read literally that is a bare 300 ft. and a
+ * stray word, which left the flying speed sitting in a note where nothing uses
+ * it. Each distance that has no mode of its own takes the mode from the part
+ * right after it, when that part is nothing but a mode word.
+ */
+function joinReversed(parts) {
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const here = parts[i].replace(/\.$/, '').trim();
+    const next = (parts[i + 1] ?? '').replace(/\.$/, '').trim().toLowerCase();
+
+    const bareDistance = new RegExp(`^${NUM}\\s*(?:${UNIT})?$`, 'i').test(here);
+    if (bareDistance && MOVE_WORDS[next]) {
+      out.push(`${MOVE_WORDS[next]} ${here}`);
+      i++;   // the mode word belongs to this distance, not to the next one
+      continue;
+    }
+
+    // The same thing without the comma: "300 ft. flying".
+    const together = here.match(new RegExp(`^(${NUM}\\s*(?:${UNIT})?)\\s+(\\w+)$`, 'i'));
+    if (together && MOVE_WORDS[together[2].toLowerCase()]) {
+      out.push(`${MOVE_WORDS[together[2].toLowerCase()]} ${together[1]}`);
+      continue;
+    }
+
+    out.push(parts[i]);
+  }
+  return out;
+}
+
+function parseSpeed(text, out, metric) {
+  const extra = [];
+  let walkSeen = false;
+
+  const HOVER = /\(\s*(?:hover|schwebt|schwebend)\s*\)/i;
+  const ONE = new RegExp(`^(?:(${ANY_MODE})\\s+)?(${NUM})\\s*(${UNIT})?$`, 'i');
+
+  for (const raw of joinReversed(text.split(/[,;]/))) {
+    const part = raw.trim();
+    if (!part) continue;
+
+    const hover = HOVER.test(part);
+    const bare = part.replace(HOVER, '').trim().replace(/\.$/, '');
+
+    const m = bare.match(ONE);
+    if (!m) { extra.push(part); continue; }
+
+    const mode = m[1] ? MOVE_WORDS[m[1].toLowerCase()] : 'walk';
+    if (!mode || !MOVEMENT.includes(mode)) { extra.push(part); continue; }
+    // A second bare distance is a note, not another walking speed.
+    if (mode === 'walk' && !m[1]) {
+      if (walkSeen) { extra.push(part); continue; }
+      walkSeen = true;
+    }
+
+    out.speed[mode] = toFeet(m[2], m[3], metric);
+    if (hover) out.speed.hover = true;
+  }
+
+  if (extra.length) out.speed.special = extra.join('; ');
+}
+
+/** "darkvision 60 ft., passive Perception 9" / "Dunkelsicht 36 m, Passive Wahrnehmung 20" */
+function parseSenses(text, out, metric) {
+  const extra = [];
+  const PASSIVE = new RegExp(`(?:${alt(WORDS.passivePerception)})\\s*:?\\s*(\\d+)`, 'i');
+  const ONE = new RegExp(`^(${ANY_SENSE})\\s+(${NUM})\\s*(${UNIT})?`, 'i');
+
+  for (const part of text.split(/[,;]/)) {
+    const p = part.trim();
+    if (!p) continue;
+    const passive = p.match(PASSIVE);
+    if (passive) { out.senses.passivePerception = Number(passive[1]); continue; }
+    const m = p.match(ONE);
+    if (m) {
+      out.senses[SENSE_BY_WORD[m[1].toLowerCase()]] = toFeet(m[2], m[3], metric);
+      continue;
+    }
+    extra.push(p);
+  }
+  if (extra.length) out.senses.special = extra.join('; ');
+}
+
+/**
+ * "Dex +4, Con +3" -> {dex: 4, con: 3}
+ *
+ * The sign is optional: mythical.ink writes "Rettungswürfe: KO: 6, IN: 8"
+ * with no plus at all, and demanding one dropped every saving throw it has.
+ */
+function parseBonusList(text, keyFor) {
+  const out = {};
+  for (const chunk of text.split(/[,;]/)) {
+    const m = chunk.trim().match(/^([A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß\s']*?)\s*:?\s*([+-]?\s*\d+)\s*$/);
+    if (!m) continue;
+    const key = keyFor(m[1].trim().toLowerCase());
+    if (key) out[key] = Number(m[2].replace(/\s+/g, ''));
+  }
+  return out;
+}
+
+const abilityKeyFor = (name) => ABILITY_BY_WORD[name]
+  ?? (ABILITIES.includes(name.slice(0, 3)) ? name.slice(0, 3) : null);
+const skillKeyFor = (name) => SKILL_BY_WORD[name] ?? null;
+
+/** The three physical damage types a "nonmagical attacks" clause covers. */
+const PHYSICAL = ['bludgeoning', 'piercing', 'slashing'];
+
+/**
+ * Damage types, with the "from nonmagical attacks" clause turned into what
+ * Foundry calls a bypass.
+ *
+ * Read off a real export: a lich resistant to "bludgeoning, piercing and
+ * slashing from nonmagical attacks" is stored as those three types with
+ * `bypasses: ["mgc"]`. Listing them plainly instead would also make the
+ * creature shrug off magical weapons, which is a quiet and serious change to
+ * a fight. Leaving part of the phrase in `custom` is no better: Foundry shows
+ * the text but applies nothing.
+ */
+function parseTypeList(text) {
+  const custom = [];
+  const value = [];
+  const bypasses = [];
+
+  const NONMAGICAL = new RegExp(alt(WORDS.nonmagical), 'i');
+  // German glues the type to the word: "nichtmagischer Wuchtschaden".
+  const physicalWords = PHYSICAL
+    .reduce((a, t) => a.concat(DAMAGE_WORDS[t]), []);
+
+  const nonmagical = NONMAGICAL.test(text);
+
+  let rest = text;
+  if (nonmagical) {
+    const covered = PHYSICAL.filter((t) =>
+      DAMAGE_WORDS[t].some((w) => new RegExp(V.esc(w), 'i').test(text)));
+    if (covered.length) {
+      bypasses.push('mgc');
+      value.push(...covered);
+      // Take the whole clause out so its words are not read a second time.
+      rest = rest
+        .replace(new RegExp(`(?:from\\s+|von\\s+|gegen\\s+)?(?:${alt(WORDS.nonmagical)})${END}`
+          + '\\s*(?:attacks|weapons|angriffen|angriffe|waffen)?', 'gi'), '')
+        .replace(new RegExp(`\\b(?:${alt(physicalWords)})(?:${alt(WORDS.damage)})?${END}\\b`, 'gi'), '')
+        .replace(new RegExp(`\\b(?:${alt(WORDS.damage)})\\b`, 'gi'), '');
+    }
+  }
+
+  for (let part of rest.split(/,|;/)) {
+    part = part.replace(new RegExp(`^\\s*(?:${alt(WORDS.and)})\\s+`, 'i'), '')
+      .trim().toLowerCase();
+    if (!part || WORDS.and.includes(part)) continue;
+
+    // "Wuchtschaden" and "bludgeoning" both have to reach the same key.
+    const known = DAMAGE_BY_WORD[part]
+      ?? DAMAGE_BY_WORD[part.replace(new RegExp(`(?:${alt(WORDS.damage)})$`, 'i'), '')];
+    if (known) {
+      if (!value.includes(known)) value.push(known);
+    } else if (/^[a-zäöüß]+$/.test(part)) {
+      if (!value.includes(part)) value.push(part);
+    } else {
+      custom.push(part);
+    }
+  }
+
+  return { value, custom: custom.join('; '), bypasses };
+}
+
+/** A label pattern: the words, an optional colon, then the rest of the line. */
+function label(words, tail) {
+  return new RegExp(`^(?:${alt(words)})\\s*:?\\s*${tail}`, 'i');
+}
+
+/**
+ * Parses everything above the first action/trait entry.
+ * Returns the index of the first line that is no longer header material.
+ */
+function parseHeader(lines, out) {
+  let i = 0;
+  let seenAbilities = false;
+  const metric = looksGerman(lines.join('\n'));
+  out.metric = metric;
+
+  const handlers = [
+    [label(LABELS.ac, '(\\d+)\\s*(?:\\(([^)]*)\\))?'), (m) => {
+      out.ac.value = Number(m[1]);
+      out.ac.source = m[2] ? m[2].trim() : '';
+    }],
+    [label(LABELS.hp, '(\\d+)\\s*(?:\\(([^)]*)\\))?'), (m) => {
+      out.hp.average = Number(m[1]);
+      out.hp.formula = m[2] ? m[2].replace(/\s+/g, '') : '';
+    }],
+    [label(LABELS.speed, '(.+)$'), (m) => parseSpeed(m[1], out, metric)],
+    [label(LABELS.saves, '(.+)$'), (m) => {
+      out.saves = parseBonusList(m[1], abilityKeyFor);
+    }],
+    [label(LABELS.skills, '(.+)$'), (m) => {
+      out.skills = parseBonusList(m[1], skillKeyFor);
+    }],
+    [label(LABELS.vulnerabilities, '(.+)$'), (m) => {
+      out.damageVulnerabilities = parseTypeList(m[1]);
+    }],
+    [label(LABELS.resistances, '(.+)$'), (m) => {
+      out.damageResistances = parseTypeList(m[1]);
+    }],
+    [label(LABELS.conditionImmunities, '(.+)$'), (m) => {
+      out.conditionImmunities = parseTypeList(m[1]);
+    }],
+    [label(LABELS.immunities, '(.+)$'), (m) => {
+      // 2024 merges damage and condition immunities on one line
+      out.damageImmunities = parseTypeList(m[1]);
+    }],
+    [label(LABELS.senses, '(.+)$'), (m) => parseSenses(m[1], out, metric)],
+    [label(LABELS.languages, '(.+)$'), (m) => {
+      let v = m[1].trim();
+      if (new RegExp(`^(?:—|-|${alt(WORDS.none)})$`, 'i').test(v)) return;
+
+      /*
+       * Telepathy has a field of its own in Foundry, so it is lifted out of
+       * the list before the rest is read; left in, it would sit in the custom
+       * text where the sheet shows it but nothing uses it.
+       */
+      const TELE = new RegExp(`(?:${alt(WORDS.telepathy)})\\s+(${NUM})\\s*(${UNIT})?`, 'i');
+      const tele = TELE.exec(v);
+      if (tele) {
+        out.telepathy = toFeet(tele[1], tele[2], metric);
+        v = v.replace(new RegExp(`[,;]?\\s*(?:${alt(WORDS.telepathy)})\\s+${NUM}`
+          + `\\s*(?:${UNIT})?\\.?`, 'i'), '').trim();
+      }
+
+      // "understands Abyssal, Celestial and Common" — the verb is not a
+      // language, but the words after it are, and they were being lost.
+      v = v.replace(new RegExp(`^(?:${alt(WORDS.understands)})\\s+`, 'i'), '');
+
+      out.languages = parseTypeList(v.replace(/^[,;\s]+|[,;\s]+$/g, ''));
+    }],
+    [label(LABELS.cr, '([\\d/.,]+)\\s*(?:\\(([^)]*)\\))?(.*)$'), (m) => {
+      out.cr = parseCr(m[1]);
+      /*
+       * Whatever follows the rating, in brackets or not. The books write
+       * "Challenge 10 (5,900 XP)", mythical.ink writes
+       * "Herausforderungsgrad: 10 / XP: 5900", and homebrew likes to put
+       * "Proficiency Bonus +3" on the same line.
+       */
+      const tail = [m[2], m[3]].filter(Boolean).join(' ');
+      if (!tail) return;
+      const xp = new RegExp(`([\\d,.]+)\\s*(?:${alt(WORDS.xp)})`
+        + `|(?:${alt(WORDS.xp)})\\s*:?\\s*([\\d,.]+)`, 'i').exec(tail);
+      if (xp) out.xp = Number((xp[1] || xp[2]).replace(/[,.]/g, ''));
+      const pb = new RegExp(`(?:pb|${alt(LABELS.pb)})\\s*:?\\s*\\+?(\\d+)`, 'i').exec(tail);
+      if (pb) out.pb = Number(pb[1]);
+    }],
+    [label(LABELS.pb, '\\+?(\\d+)'), (m) => { out.pb = Number(m[1]); }],
+    [label(LABELS.initiative, '([+-]\\s*\\d+)'), (m) => {
+      out.initiative = Number(m[1].replace(/\s+/g, ''));
+    }],
+  ];
+
+  // Speeds German stat blocks give a line of their own.
+  for (const [mode, words] of Object.entries(SPEED_LINES)) {
+    handlers.push([label(words, `(${NUM})\\s*(${UNIT})?`), (m) => {
+      out.speed[mode] = toFeet(m[1], m[2], metric);
+    }]);
+  }
+
+  for (; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    // The name is the first non-empty line.
+    if (!out.name) { out.name = line; continue; }
+
+    if (!out.size && parseTypeLine(line, out)) continue;
+
+    // Column headings of the 2024 ability table carry no data.
+    if (/^(mod|save|mod\s+save)$/i.test(line)) continue;
+
+    /*
+     * Labelled lines are read first.
+     *
+     * "Rettungswürfe: KO: 6, IN: 8, WE: 6" looks exactly like an ability
+     * block written one per line, and read as one it overwrote the
+     * Aboleth's real Constitution, Intelligence and Wisdom with its saving
+     * throws. No label starts with an ability name, so this order is safe.
+     */
+    let matched = false;
+    for (const [re, fn] of handlers) {
+      const m = line.match(re);
+      if (m) { fn(m); matched = true; break; }
+    }
+    if (matched) continue;
+
+    const consumed = parseAbilityBlock(lines, i, out);
+    if (consumed > 0) { i += consumed - 1; seenAbilities = true; continue; }
+
+    // Anything else after the ability block starts the body.
+    if (seenAbilities) break;
+    out.unparsed.push(line);
+  }
+
+  if (out.pb === null) out.pb = pbForCr(out.cr);
+  return i;
+}
+
+/** The modifier a score gives, for blocks that print only the score. */
+const modFor = (score) => Math.floor((score - 10) / 2);
+
+/**
+ * Handles the ability-score layouts, English and German.
+ * Returns how many lines were consumed, or 0 if this is not an ability block.
+ */
+function parseAbilityBlock(lines, start, out) {
+  const line = lines[start].trim();
+
+  /*
+   * Layout A: a row of six ability names, values on the lines below.
+   *
+   * The names may be English, German, three letters or two - the Gnoll's own
+   * stat block prints "STR GES KON INT WEI CHA", mixing both languages on one
+   * line - so the row is read word by word rather than matched as a whole.
+   */
+  const words = line.split(/[\s\t|]+/).filter(Boolean);
+  const keys = words.map((w) => ABILITY_BY_WORD[w.toLowerCase().replace(/[.:]$/, '')]);
+  if (words.length === 6 && keys.every(Boolean) && new Set(keys).size === 6
+      && !/\d/.test(line)) {
+    let consumed = 1;
+    const scores = [];
+    for (let j = start + 1; j < lines.length && scores.length < 6; j++) {
+      // "14 (+2)" gives score and modifier; a bare "+21" is the score alone,
+      // because every printed stat block puts the score first and the
+      // modifier in brackets. mythical.ink writes the plus anyway.
+      const re = new RegExp(`([+-]?\\s*\\d+)\\s*(?:\\(\\s*([+-]\\s*\\d+)\\s*\\))?`, 'g');
+      let m;
+      while ((m = re.exec(lines[j])) !== null && scores.length < 6) {
+        const score = Math.abs(Number(m[1].replace(/\s+/g, '')));
+        scores.push({
+          score,
+          mod: m[2] === undefined ? modFor(score) : Number(m[2].replace(/\s+/g, '')),
+        });
+      }
+      consumed = j - start + 1;
+      if (!lines[j].trim()) break;
+    }
+    if (scores.length === 6) {
+      keys.forEach((key, k) => { out.abilities[key] = scores[k]; });
+      return consumed;
+    }
+    return 0;
+  }
+
+  // Layout C (2024): "STR 10 +0 +0" — score, modifier, save.
+  // Checked before the general case because it carries a saving throw and
+  // writes no parentheses.
+  const c = line.match(new RegExp(
+    `^(${ANY_ABILITY})\\s*:?\\s+(\\d+)\\s+([+-]\\s*\\d+)\\s+([+-]\\s*\\d+)\\s*$`, 'i'));
+  if (c) {
+    const key = ABILITY_BY_WORD[c[1].toLowerCase()];
+    const mod = Number(c[3].replace(/\s+/g, ''));
+    const save = Number(c[4].replace(/\s+/g, ''));
+    out.abilities[key] = { score: Number(c[2]), mod };
+    if (save !== mod) out.saves[key] = save;
+    return 1;
+  }
+
+  // Layout B: "STR 10 (+0)", either one ability per line or the whole set on
+  // a single line. Reading only the first pair would drop the other five
+  // without a word, leaving every one of them at ten.
+  const re = new RegExp(
+    `\\b(${ANY_ABILITY})\\b\\s*:?\\s+(\\d+)\\s*(?:\\(\\s*([+-]\\s*\\d+)\\s*\\))?`, 'gi');
+  let found = 0;
+  let m;
+  while ((m = re.exec(line)) !== null) {
+    const score = Number(m[2]);
+    out.abilities[ABILITY_BY_WORD[m[1].toLowerCase()]] = {
+      score,
+      mod: m[3] === undefined ? modFor(score) : Number(m[3].replace(/\s+/g, '')),
+    };
+    found++;
+  }
+  if (found) return 1;
+
+  return 0;
+}
+
+module.exports = {
+  parseHeader, parseCr, parseTypeList, parseTypeLine, looksGerman,
+};
+
+};
+
+__defs["area"] = function (module, exports, require) {
+'use strict';
+
+/** "a 30-foot cone" / "a 60-foot line that is 5 feet wide" / "20-foot radius" */
+function parseArea(text) {
+  const shapes = 'cone|line|cube|sphere|cylinder|radius|square|emanation';
+  const m = new RegExp(
+    String.raw`(\d+)[\s-]*(?:foot|feet|ft\.?)[\s-]*(?:radius\s+)?(${shapes})`, 'i'
+  ).exec(text);
+  if (!m) return null;
+
+  const area = { size: Number(m[1]), shape: m[2].toLowerCase(), width: null, units: 'ft' };
+  if (area.shape === 'radius') area.shape = 'sphere';
+
+  const width = /(\d+)\s*(?:foot|feet|ft\.?)\s*wide/i.exec(text);
+  if (width) area.width = Number(width[1]);
+  return area;
+}
+
+/** "taking 56 (16d6) fire damage on a failed save, or half as much on a success" */
+function parseSaveOutcome(text) {
+  if (/half\s+as\s+much\s+damage/i.test(text)) return 'half';
+  if (/no\s+damage|isn't\s+affected/i.test(text)) return 'none';
+  return null;
+}
+
+module.exports = { parseArea, parseSaveOutcome };
+
+};
+
+__defs["actions"] = function (module, exports, require) {
+'use strict';
+
+const { DAMAGE_TYPES } = require('./constants');
+const { parseArea, parseSaveOutcome } = require('./area');
+const { toFeet, UNIT } = require('./units');
+const V = require('./vocab');
+
+const { alt, DAMAGE_WORDS, ABILITY_WORDS, WORDS } = V;
+
+/*
+ * Entries, attacks and damage, in German as well as English.
+ *
+ * German writes the damage type and the word damage as one: "Stichschaden",
+ * "Wuchtschaden". It also uses one word, "Reichweite", for both the reach of
+ * a melee attack and the range of a ranged one, so which of the two is meant
+ * follows from the attack line above it rather than from the word itself.
+ */
+
+/** {key: [words]} -> {word: key} */
+function lookup(table) {
+  const map = {};
+  for (const [key, words] of Object.entries(table)) {
+    for (const w of words) map[w.toLowerCase()] = key;
+  }
+  return map;
+}
+
+const DAMAGE_BY_WORD = lookup(DAMAGE_WORDS);
+const ABILITY_BY_WORD = lookup(ABILITY_WORDS);
+
+/** Every damage word of both languages, longest first. */
+const DMG = alt(Object.values(DAMAGE_WORDS).reduce((a, b) => a.concat(b), []));
+
+/** The word "damage", where German has already glued it to the type. */
+const DMG_TAIL = `(?:\\s*(?:${alt(WORDS.damage)}))?`;
+
+/** A number as a stat block writes it: "1,5" or "1.5". */
+const NUM = '\\d+(?:[.,]\\d+)?';
+
+/** Resolves a matched damage word to the key Foundry stores. */
+function damageKey(word) {
+  const w = word.toLowerCase();
+  return DAMAGE_BY_WORD[w]
+    ?? DAMAGE_BY_WORD[w.replace(/schaden$/, '')]
+    ?? (DAMAGE_TYPES.includes(w) ? w : null);
+}
+/** Pulls every "N (XdY + Z) <type> damage" chunk out of an attack line. */
+function parseDamage(text) {
+  const parts = [];
+  // "5 (1d6 + 2) slashing damage" and "4 (1d4 + 2) Stichschaden"
+  const re = new RegExp(
+    String.raw`(?:(\d+)\s*)?\(\s*([\dd\s+\-*]+?)\s*\)\s*`
+    + String.raw`(?:\(\s*[^)]*\)\s*)?(${DMG})${DMG_TAIL}`,
+    'gi'
+  );
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    parts.push({
+      formula: m[2].replace(/\s+/g, ''),
+      average: m[1] ? Number(m[1]) : null,
+      type: damageKey(m[3]),
+    });
+  }
+  /*
+   * Dice without the average in front, e.g. "Hit: 3d8 + 5 slashing and 2d8
+   * necrotic damage." Printed books always give the average, homebrew often
+   * does not, and without this the weapon ends up dealing nothing at all.
+   * Only the sentence after "Hit:" is read, so dice in the prose that follows
+   * are not mistaken for the weapon's damage.
+   */
+  if (!parts.length) {
+    const hit = new RegExp(`(?:${alt(WORDS.hit)})\\s*:\\s*([^.]*)`, 'i').exec(text);
+    if (hit) {
+      const bare = new RegExp(
+        String.raw`(\d+d\d+(?:\s*[+-]\s*\d+)?)\s+(${DMG})`, 'gi'
+      );
+      let b;
+      while ((b = bare.exec(hit[1])) !== null) {
+        parts.push({
+          formula: b[1].replace(/\s+/g, ''),
+          average: null,
+          type: damageKey(b[2]),
+        });
+      }
+    }
+  }
+
+  // Flat damage with no dice, e.g. "Hit: 4 piercing damage."
+  if (!parts.length) {
+    const flat = new RegExp(
+      String.raw`(?:${alt(WORDS.hit)})\s*:\s*(\d+)\s*(${DMG})${DMG_TAIL}`, 'i'
+    ).exec(text);
+    if (flat) {
+      parts.push({ formula: flat[1], average: Number(flat[1]), type: damageKey(flat[2]) });
+    }
+  }
+  return parts;
+}
+
+/** "(2d6) slashing damage ... or 8 (1d10) ... if used with two hands" */
+function parseVersatile(text) {
+  const m = new RegExp(
+    String.raw`(?:or|oder)\s+(?:\d+\s*)?\(\s*([\dd\s+\-]+?)\s*\)\s*`
+    + String.raw`(?:${DMG})?${DMG_TAIL}[^.]*(?:${alt(WORDS.twoHands)})`,
+    'i'
+  ).exec(text);
+  return m ? m[1].replace(/\s+/g, '') : null;
+}
+
+/*
+ * Reach and range.
+ *
+ * English says which of the two it means; German uses one word, "Reichweite",
+ * for both, so there the attack decides. A distance followed by a slash is
+ * always a throwing or shooting range - that is what stops the longbow's
+ * "Reichweite 45/180 m" from also being read as a 45 m reach.
+ */
+const ANY_REACH = alt(WORDS.reach);
+const ANY_RANGE = alt(WORDS.range);
+const ANY_DISTANCE = alt(WORDS.reach.concat(WORDS.range));
+
+function parseRange(text, kind, metric) {
+  const range = { value: null, long: null, reach: null, units: 'ft' };
+
+  // "range 30/120 ft." / "Reichweite 6/18 m"
+  const long = new RegExp(
+    `(?:${ANY_DISTANCE})\\s+(${NUM})\\s*\\/\\s*(${NUM})\\s*(${UNIT})?`, 'i'
+  ).exec(text);
+  if (long) {
+    range.value = toFeet(long[1], long[3], metric);
+    range.long = toFeet(long[2], long[3], metric);
+  }
+
+  /*
+   * Every single distance, with the word that introduced it. There can be
+   * two: the 2024 books write "reach 5 ft. or range 120 ft." on one weapon
+   * that does both, and reading only the first threw the 120 away.
+   */
+  const einzeln = new RegExp(
+    `(${ANY_DISTANCE})\\s+(${NUM})(?!\\s*\\/)\\s*(${UNIT})?`, 'gi'
+  );
+  for (const one of text.matchAll(einzeln)) {
+    const word = one[1].toLowerCase();
+    const distance = toFeet(one[2], one[3], metric);
+    const saysReach = new RegExp(`^(?:${ANY_REACH})$`, 'i').test(word);
+    const saysRange = new RegExp(`^(?:${ANY_RANGE})$`, 'i').test(word);
+
+    if (saysReach && !saysRange) { if (range.reach === null) range.reach = distance; }
+    else if (saysRange && !saysReach) { if (range.value === null) range.value = distance; }
+    else if (kind === 'ranged') { if (range.value === null) range.value = distance; }
+    else if (range.reach === null) range.reach = distance;
+  }
+
+  /*
+   * Homebrew often drops the keyword: "+17 to hit, 5 ft., one target" or
+   * "+17 to hit, 60/120 ft.". What follows the attack bonus is read as the
+   * reach of a melee attack and the range of a ranged one.
+   */
+  if (range.reach === null && range.value === null) {
+    const bare = new RegExp(
+      `(?:${alt(WORDS.toHit)}),\\s*(${NUM})(?:\\s*\\/\\s*(${NUM}))?\\s*(${UNIT})?`, 'i'
+    ).exec(text);
+    if (bare) {
+      const near = toFeet(bare[1], bare[3], metric);
+      if (bare[2]) { range.value = near; range.long = toFeet(bare[2], bare[3], metric); }
+      else if (kind === 'ranged') range.value = near;
+      else range.reach = near;
+    }
+  }
+  return range;
+}
+
+function parseTarget(text) {
+  const words = {
+    one: 1, 'a single': 1, two: 2, three: 3, four: 4, five: 5,
+    ein: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5,
+  };
+  const m = new RegExp(
+    `,\\s*(${alt(Object.keys(words).concat(['each', 'jede', 'jeder']))})\\s+`
+    + '([a-zA-ZäöüÄÖÜß\\s]+?)(?:\\.|$)', 'i'
+  ).exec(text);
+  if (!m) return null;
+  return { count: words[m[1].toLowerCase()] ?? null, what: m[2].trim() };
+}
+
+/*
+ * The attack line.
+ *
+ * 2014:  "Melee Weapon Attack: +4 to hit"
+ * 2024:  "Melee Attack Roll: +4"
+ * German: "Nahkampf-Waffenangriff: +4 zum Treffen"
+ *         "Nahkampfangriff: +9 zum Treffen"
+ *         "Nah- oder Fernkampf-Waffenangriff: +4 zum Treffen"
+ */
+const MELEE = alt(['melee', 'nahkampf']);
+const RANGED = alt(['ranged', 'fernkampf']);
+const EITHER = 'nah-?\\s*(?:oder|und)\\s*fernkampf|melee\\s+or\\s+ranged';
+const WEAPON = alt(['weapon', 'waffen']);
+const SPELL = alt(['spell', 'zauber']);
+
+/**
+ * Detects an attack in an entry's text and returns its mechanics,
+ * or null if the entry is not an attack.
+ */
+function parseAttack(text, metric) {
+  const kindPattern = `(${EITHER}|${MELEE}|${RANGED})`;
+
+  // English, both editions.
+  let m = new RegExp(
+    `${kindPattern}\\s+(${WEAPON}|${SPELL})?\\s*attack(?:\\s+roll)?:\\s*([+-]\\s*\\d+)`, 'i'
+  ).exec(text);
+
+  // German glues the words together: "Nahkampf-Waffenangriff".
+  if (!m) {
+    m = new RegExp(
+      `${kindPattern}[-\\s]*(${WEAPON}|${SPELL})?[-\\s]*angriff(?:swurf)?:\\s*([+-]\\s*\\d+)`, 'i'
+    ).exec(text);
+  }
+  if (!m) return null;
+
+  const kindWord = m[1].toLowerCase();
+  const either = new RegExp(`^(?:${EITHER})$`, 'i').test(kindWord);
+  const isRanged = !either && new RegExp(`^(?:${RANGED})$`, 'i').test(kindWord);
+  const isSpell = !!m[2] && new RegExp(`^(?:${SPELL})$`, 'i').test(m[2]);
+
+  /*
+   * The versatile alternative is not extra damage: it replaces the base
+   * roll when the weapon is held in two hands. Read as a second damage
+   * part it was added on top, so every versatile weapon - spear, longsword,
+   * warhammer - dealt its two-handed damage twice. None of the stat blocks
+   * we had carried one, which is why it went unseen for so long.
+   */
+  const damage = parseDamage(text);
+  const versatile = parseVersatile(text);
+  if (versatile && damage.length > 1) {
+    const extra = damage.findIndex((d) => d.formula === versatile);
+    // Never the first part: that one is the weapon's own damage.
+    if (extra > 0) damage.splice(extra, 1);
+  }
+
+  return {
+    // Foundry dnd5e action type codes
+    actionType: (isRanged ? 'r' : 'm') + (isSpell ? 'sak' : 'wak'),
+    attackKind: isRanged ? 'ranged' : 'melee',
+    classification: isSpell ? 'spell' : 'weapon',
+    orRanged: either,
+    toHit: Number(m[3].replace(/\s+/g, '')),
+    range: parseRange(text, isRanged ? 'ranged' : 'melee', metric),
+    target: parseTarget(text),
+    damage,
+    versatile,
+  };
+}
+
+/*
+ * "DC 13 Dexterity saving throw"
+ * "SG 14 Rettungswurf auf Konstitution"
+ * "Rettungswurf auf Konstitution mit SG 14"
+ */
+const ANY_ABILITY_WORD = alt(
+  Object.values(ABILITY_WORDS).reduce((a, b) => a.concat(b), [])
+    .filter((w) => w.length > 3)
+);
+const ANY_DC = alt(WORDS.dc);
+const ANY_SAVE = alt(WORDS.save);
+
+function parseSave(text) {
+  // Difficulty first, then the ability.
+  let m = new RegExp(
+    `(?:${ANY_DC})\\s*(\\d+)[^.]{0,40}?(?:${ANY_SAVE})?[^.]{0,20}?\\b(${ANY_ABILITY_WORD})\\b`, 'i'
+  ).exec(text);
+  if (m) return { dc: Number(m[1]), ability: ABILITY_BY_WORD[m[2].toLowerCase()] };
+
+  // Ability first: "Rettungswurf auf Konstitution mit SG 14".
+  m = new RegExp(
+    `(?:${ANY_SAVE})\\s*(?:auf|on)?\\s*(${ANY_ABILITY_WORD})\\b[^.]{0,20}?(?:${ANY_DC})\\s*(\\d+)`, 'i'
+  ).exec(text);
+  if (m) return { dc: Number(m[2]), ability: ABILITY_BY_WORD[m[1].toLowerCase()] };
+
+  return null;
+}
+
+/** "Recharge 5-6" / "Aufladung 5-6" / "3/Day" / "3/Tag" / "1/Day each" */
+function parseUses(name) {
+  const rech = new RegExp(`\\((?:${alt(WORDS.recharge)})\\s+(\\d)(?:\\s*[-–]\\s*(\\d))?`, 'i')
+    .exec(name);
+  if (rech) {
+    return { type: 'recharge', min: Number(rech[1]), max: rech[2] ? Number(rech[2]) : 6 };
+  }
+
+  const periods = {
+    day: 'day', tag: 'day', rest: 'rest', rast: 'rest',
+    hour: 'hour', stunde: 'hour', minute: 'minute', turn: 'turn', zug: 'turn',
+  };
+  const per = new RegExp(`\\((\\d+)\\s*\\/\\s*(${alt(Object.keys(periods))})`, 'i').exec(name);
+  if (per) {
+    return { type: 'per', count: Number(per[1]), period: periods[per[2].toLowerCase()] };
+  }
+
+  if (/\(recharges?\s+after\s+a\s+(short|long)|\(l[äa]dt\s+nach\s+einer\s+(kurzen|langen)/i
+    .test(name)) {
+    return { type: 'rest', period: 'sr' };
+  }
+  return null;
+}
+
+/** "Tail Attack (Costs 2 Actions)" / "Psychische Auszehrung (Kostet 2 Aktionen)" */
+function parseCost(name) {
+  // "Costs" is optional: homebrew writes plain "(2 Actions)" just as often.
+  const m = new RegExp(
+    `\\((?:(?:${alt(WORDS.costs)})\\s+)?(\\d+)\\s+(?:${alt(WORDS.action)})\\)`, 'i'
+  ).exec(name);
+  return m ? Number(m[1]) : 1;
+}
+
+/**
+ * Splits a block of body text into named entries.
+ * An entry starts with "Name." or "Name (Recharge 5-6)." at the start of a line.
+ */
+function parseEntries(lines, metric) {
+  const entries = [];
+  let current = null;
+  let previous = null;
+
+  // Umlauts belong in a name: "Wüten." was read as an entry without a
+  // heading and quietly dropped, taking the whole trait with it.
+  const START = /^([A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9'’\-\u2013 ]{0,58}?(?:\s*\([^)]*\))?)\s*\.\s+(.*)$/;
+
+  /*
+   * A heading on a line of its own.
+   *
+   * The books print "Biss. Nahkampf-Waffenangriff: ...", but web sources
+   * put the name on its own line and the text beneath it. Telling the two
+   * apart from a sentence of prose needs care, so a line only counts as a
+   * heading when all of this holds: it is short, it carries no sentence
+   * punctuation, it starts with a capital, something follows it, and the
+   * line before it finished a sentence or was the section heading.
+   */
+  const looksLikeHeading = (line, previous) => {
+    if (!line || /[.,:;!?]$/.test(line)) return false;
+    if (!/^[A-ZÄÖÜ]/.test(line)) return false;
+    // "(3/Tag)" and "(Kostet 2 Aktionen)" may trail a heading; nothing else.
+    const bare = line.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (!bare || bare.split(/\s+/).length > 6) return false;
+    if (/[:;]/.test(bare)) return false;
+    if (/\d/.test(bare)) return false;
+    return previous === null || /[.!?]$/.test(previous);
+  };
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+
+    const m = line.match(START);
+    /*
+     * The name must also begin a sentence, not continue one. A wrapped
+     * entry can leave an ordinary word at the start of a line with a full
+     * stop right after it, and that looks exactly like an entry heading:
+     * "...Reichweite 1,5 m, ein" / "Ziel. Treffer: 5 (1W6 + 2)..." gave the
+     * creature a weapon called "Ziel". So a new entry may only start where
+     * the line before it finished a sentence, or where none came before.
+     *
+     * German feels this more than English, because its nouns are capitalised
+     * - but "Target." at the head of a line would do the same.
+     *
+     * The rule binds only while an entry is open. A line that fits nowhere
+     * leaves none open, and the entry after it must still be read: an orc
+     * whose stat block holds one unreadable line keeps its Aggressive.
+     */
+    const satzAnfang = !current
+      || /[.!?:]$/.test(previous || '')
+      || /^(?:[A-ZÄÖÜ][a-zäöüß]*\s*)+$/.test(previous || '');
+    if (m && m[1].split(/\s+/).length <= 7 && satzAnfang) {
+      if (current) entries.push(current);
+      const fullName = m[1].trim();
+      current = {
+        name: fullName.replace(/\s*\([^)]*\)\s*$/, '').trim() || fullName,
+        rawName: fullName,
+        text: m[2].trim(),
+        // The original lines are kept as well: spell lists are read line by
+        // line, and joining them into one paragraph destroys their structure.
+        lines: [m[2].trim()],
+        uses: parseUses(fullName),
+        cost: parseCost(fullName),
+      };
+      previous = line;
+      continue;
+    }
+
+    const next = (lines[lines.indexOf(raw) + 1] ?? '').trim();
+    if (next && looksLikeHeading(line, previous)) {
+      if (current) entries.push(current);
+      const fullName = line;
+      current = {
+        name: fullName.replace(/\s*\([^)]*\)\s*$/, '').trim() || fullName,
+        rawName: fullName,
+        text: '',
+        lines: [],
+        uses: parseUses(fullName),
+        cost: parseCost(fullName),
+      };
+      previous = line;
+      continue;
+    }
+
+    if (current) {
+      current.text += (current.text ? ' ' : '') + line;
+      current.lines.push(line);
+    } else {
+      entries.push({
+        name: '', rawName: '', text: line, lines: [line], uses: null, cost: 1,
+      });
+    }
+    previous = line;
+  }
+  if (current) entries.push(current);
+
+  for (const e of entries) {
+    /*
+     * With the heading on its own line the cost lands at the start of the
+     * text instead of beside the name: "Psychische Auszehrung" and then
+     * "(Kostet 2 Aktionen). Eine Kreatur ...". Only the opening bracket is
+     * looked at, so a cost mentioned later in the prose is not mistaken
+     * for this entry's own.
+     */
+    if (e.cost === 1) {
+      const lead = /^\s*(\([^)]*\))/.exec(e.text);
+      if (lead) e.cost = parseCost(lead[1]);
+    }
+    if (!e.uses) {
+      const lead = /^\s*(\([^)]*\))/.exec(e.text);
+      if (lead) e.uses = parseUses(lead[1]);
+    }
+    e.text = e.text.replace(/\s+/g, ' ').trim();
+    e.attack = parseAttack(e.text, metric);
+    e.save = parseSave(e.text);
+    e.area = parseArea(e.text);
+    // Damage that is not tied to an attack roll (breath weapons, auras, spells)
+    e.damage = e.attack ? [] : parseDamage(e.text);
+    e.onSave = e.save ? parseSaveOutcome(e.text) : null;
+  }
+  return entries;
+}
+
+module.exports = { parseEntries, parseAttack, parseDamage, parseSave, parseUses, damageKey };
+
+};
+
+__defs["spells"] = function (module, exports, require) {
+'use strict';
+
+const ABILITY_NAMES = {
+  strength: 'str', dexterity: 'dex', constitution: 'con',
+  intelligence: 'int', wisdom: 'wis', charisma: 'cha',
+};
+
+const CLASSES = [
+  'wizard', 'cleric', 'druid', 'bard', 'sorcerer',
+  'warlock', 'paladin', 'ranger', 'artificer',
+];
+
+/** "9th-level spellcaster", "spell save DC 14", "+6 to hit with spell attacks" */
+function parseHeadline(text, out) {
+  const level = /(\d+)(?:st|nd|rd|th)[-\s]level\s+spellcaster/i.exec(text);
+  if (level) out.casterLevel = Number(level[1]);
+
+  const ability =
+    /spellcasting\s+ability\s+is\s+(\w+)/i.exec(text) ||
+    /using\s+(\w+)\s+as\s+(?:the\s+)?spellcasting\s+ability/i.exec(text);
+  if (ability) {
+    const key = ABILITY_NAMES[ability[1].toLowerCase()];
+    if (key) out.ability = key;
+  }
+
+  const dc = /spell\s+save\s+DC\s+(\d+)/i.exec(text);
+  if (dc) out.dc = Number(dc[1]);
+
+  const atk = /([+-]\s*\d+)\s+to\s+hit\s+with\s+spell\s+attacks/i.exec(text);
+  if (atk) out.attack = Number(atk[1].replace(/\s+/g, ''));
+
+  for (const cls of CLASSES) {
+    if (new RegExp(`\\b${cls}\\b`, 'i').test(text)) { out.class = cls; break; }
+  }
+}
+
+/**
+ * Recognises the header of a spell group and says what it means.
+ * Covers the 2014 wording and the 2024 wording.
+ */
+function parseGroupHeader(line) {
+  var m;
+
+  // "Cantrips (at will):" / "Cantrip (at will):"
+  if ((m = /^cantrips?\s*(?:\([^)]*\))?\s*:/i.exec(line))) {
+    return { mode: 'prepared', level: 0, rest: line.slice(m[0].length) };
+  }
+
+  // "1st level (4 slots):" / "3rd-level (3 slots):"
+  if ((m = /^(\d+)(?:st|nd|rd|th)[-\s]*level\s*\((\d+)\s*slots?\)\s*:/i.exec(line))) {
+    return {
+      mode: 'prepared',
+      level: Number(m[1]),
+      slots: Number(m[2]),
+      rest: line.slice(m[0].length),
+    };
+  }
+
+  // "1st level (at will):" — innate casting written by level
+  if ((m = /^(\d+)(?:st|nd|rd|th)[-\s]*level\s*\(at\s+will\)\s*:/i.exec(line))) {
+    return { mode: 'atwill', level: Number(m[1]), rest: line.slice(m[0].length) };
+  }
+
+  // "At will:" / "At Will:"
+  if ((m = /^at[-\s]?will\s*:/i.exec(line))) {
+    return { mode: 'atwill', level: null, rest: line.slice(m[0].length) };
+  }
+
+  // "3/day each:" / "1/Day Each:" / "2/day:"
+  if ((m = /^(\d+)\s*\/\s*day(\s+each)?\s*:/i.exec(line))) {
+    return {
+      mode: 'innate',
+      level: null,
+      perDay: Number(m[1]),
+      each: !!m[2],
+      rest: line.slice(m[0].length),
+    };
+  }
+
+  return null;
+}
+
+/**
+ * "fire bolt, light, mage hand (self only), prestidigitation"
+ * Notes in brackets are kept beside the name, not glued onto it.
+ */
+function parseSpellNames(text) {
+  const spells = [];
+  for (let part of text.split(',')) {
+    part = part.trim().replace(/\.$/, '');
+    if (!part) continue;
+
+    const note = /\(([^)]*)\)\s*$/.exec(part);
+    const name = part.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (!name) continue;
+
+    spells.push({ name, note: note ? note[1].trim() : '' });
+  }
+  return spells;
+}
+
+/**
+ * Reads a Spellcasting or Innate Spellcasting entry.
+ * Returns null when the entry holds no spell list at all.
+ */
+function parseSpellcasting(entry) {
+  const lines = entry.lines || [entry.text];
+  const out = {
+    name: entry.name,
+    innate: /innate/i.test(entry.rawName || entry.name),
+    ability: null,
+    dc: null,
+    attack: null,
+    casterLevel: null,
+    class: null,
+    groups: [],
+    text: entry.text,
+  };
+
+  let current = null;
+
+  for (const line of lines) {
+    const header = parseGroupHeader(line.trim());
+    if (header) {
+      current = {
+        mode: header.mode,
+        level: header.level,
+        slots: header.slots === undefined ? null : header.slots,
+        perDay: header.perDay === undefined ? null : header.perDay,
+        each: !!header.each,
+        spells: parseSpellNames(header.rest),
+      };
+      out.groups.push(current);
+      continue;
+    }
+
+    // A line before the first group belongs to the introductory sentence.
+    if (!current) parseHeadline(line, out);
+    // A wrapped spell list continues the group it belongs to.
+    else if (!/^[A-Z][a-z]+\s/.test(line)) {
+      current.spells.push(...parseSpellNames(line));
+    }
+  }
+
+  if (!out.groups.length) return null;
+
+  // Innate casters are usually written without the word "prepared".
+  if (out.innate) {
+    for (const g of out.groups) {
+      if (g.mode === 'prepared') g.mode = 'innate';
+    }
+  }
+  return out;
+}
+
+/** Finds every spellcasting entry a stat block carries. */
+function findSpellcasting(sb) {
+  const pools = []
+    .concat(sb.traits || [], sb.actions || [], sb.bonusActions || []);
+
+  const found = [];
+  for (const entry of pools) {
+    if (!/spellcasting/i.test(entry.rawName || entry.name || '')) continue;
+    const parsed = parseSpellcasting(entry);
+    if (parsed) found.push(parsed);
+  }
+  return found;
+}
+
+module.exports = {
+  findSpellcasting, parseSpellcasting, parseGroupHeader, parseSpellNames,
+};
+
+};
+
+__defs["parser"] = function (module, exports, require) {
+'use strict';
+
+const { SECTIONS } = require('./constants');
+const { parseHeader } = require('./header');
+const { parseEntries } = require('./actions');
+const { findSpellcasting } = require('./spells');
+
+function emptyStatblock() {
+  return {
+    name: '',
+    size: null,
+    type: '',
+    subtype: '',
+    swarm: null,
+    alignment: '',
+    ac: { value: null, source: '' },
+    hp: { average: null, formula: '' },
+    speed: {
+      walk: 0, fly: 0, swim: 0, climb: 0, burrow: 0,
+      hover: false, special: '', units: 'ft',
+    },
+    abilities: {},
+    saves: {},
+    skills: {},
+    damageVulnerabilities: { value: [], custom: '' },
+    damageResistances: { value: [], custom: '' },
+    damageImmunities: { value: [], custom: '' },
+    conditionImmunities: { value: [], custom: '' },
+    senses: {
+      darkvision: 0, blindsight: 0, tremorsense: 0, truesight: 0,
+      passivePerception: null, special: '',
+    },
+    languages: { value: [], custom: '' },
+    telepathy: null,
+    cr: null,
+    xp: null,
+    pb: null,
+    initiative: null,
+    traits: [],
+    actions: [],
+    bonusActions: [],
+    reactions: [],
+    legendaryActions: [],
+    lairActions: [],
+    mythicActions: [],
+    villainActions: [],
+    legendaryResistances: 0,
+    spellcasting: [],
+    unparsed: [],
+  };
+}
+
+function sectionFor(line) {
+  const t = line.trim().replace(/[:：]$/, '');
+  for (const [re, key] of SECTIONS) {
+    if (re.test(t)) return key;
+  }
+  return null;
+}
+
+/** Normalises the quirks of text copied out of PDFs and web pages. */
+function normalise(text) {
+  return String(text)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u2013|\u2014/g, '-')
+    .replace(/\u00a0/g, ' ')
+    /*
+     * German dice are written with a W, for Würfel: "5w8", "18W10". Only a
+     * number on both sides counts, so a W inside a word is left alone.
+     */
+    .replace(/(\d+)\s*[wW](\d+)/g, '$1d$2')
+    .replace(/[ \t]+/g, ' ')
+    .split('\n')
+    .map((l) => l.trim())
+    .join('\n');
+}
+
+function parseStatblock(text) {
+  const lines = normalise(text).split('\n');
+  const out = emptyStatblock();
+
+  const bodyStart = parseHeader(lines, out);
+
+  // Everything from here on belongs to a section. Entries that appear before
+  // the first explicit header are traits (that is how stat blocks are laid out).
+  let section = 'traits';
+  const buckets = { traits: [] };
+
+  for (let i = bodyStart; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) continue;
+    const next = sectionFor(line);
+    if (next) {
+      section = next;
+      buckets[section] = buckets[section] || [];
+      continue;
+    }
+    buckets[section] = buckets[section] || [];
+    buckets[section].push(line);
+  }
+
+  for (const [key, group] of Object.entries(buckets)) {
+    const entries = parseEntries(group, out.metric);
+    // A legendary-action section opens with a prose preamble, not an entry.
+    if (key === 'legendaryActions' && entries.length && !entries[0].name) {
+      out.legendaryActionsIntro = entries.shift().text;
+    }
+    // An entry without a name has no heading to hang on, so it would be
+    // dropped when items are built. Report it instead of losing it quietly.
+    out[key] = entries.filter((e) => {
+      if (e.name) return true;
+      out.unparsed.push(e.text);
+      return false;
+    });
+  }
+
+  out.spellcasting = findSpellcasting(out);
+
+  // Legendary Resistance is written as a trait; lift the count out of it.
+  const lr = out.traits.find((t) => /^legendary resistance/i.test(t.rawName || t.name));
+  if (lr) {
+    const m = /(\d+)\s*\/\s*day/i.exec(lr.rawName) || /(\d+)\s*\/\s*day/i.exec(lr.text);
+    out.legendaryResistances = m ? Number(m[1]) : 3;
+  }
+
+  return out;
+}
+
+module.exports = { parseStatblock, normalise, emptyStatblock };
+
+};
+
+__defs["compendium"] = function (module, exports, require) {
+'use strict';
+
+/**
+ * Foundry's 2024 spell compendium builds each document id from the spell name:
+ * the prefix "phbspl", then the name with everything but letters and digits
+ * removed, keeping its original capitalisation, padded with zeroes or cut to
+ * exactly sixteen characters.
+ *
+ * Derived from test/reference/lich-spellcaster.json and checked against all
+ * twenty-one compendium spells in it. A test keeps it honest.
+ */
+const PREFIX = 'phbspl';
+const ID_LENGTH = 16;
+const PACK = 'dnd5e.spells24';
+
+/**
+ * Words that stay lowercase inside a spell name. The compendium follows the
+ * usual title-case convention: "Ray of Sickness" becomes RayofSickn, with a
+ * small "o", which is why this list has to be right.
+ */
+const MINOR_WORDS = new Set([
+  'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'in', 'into',
+  'nor', 'of', 'on', 'onto', 'or', 'over', 'the', 'to', 'upon', 'with',
+]);
+
+/**
+ * Puts a spell name into the spelling the compendium uses. Stat blocks write
+ * spell names in lowercase ("fire bolt"), and the ids are case sensitive, so
+ * skipping this step produces links that point nowhere.
+ */
+function titleCase(name) {
+  const words = String(name).trim().split(/\s+/);
+  return words.map((word, index) => {
+    const lower = word.toLowerCase();
+    if (index > 0 && MINOR_WORDS.has(lower)) return lower;
+    // The rest of the word is forced lowercase so that a name shouted in
+    // capitals, the way printed books set headings, still reaches the id.
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }).join(' ');
+}
+
+function spellId(name) {
+  const bare = titleCase(String(name).replace(/[\u2018\u2019]/g, "'"))
+    .replace(/[^A-Za-z0-9]/g, '');
+  return (PREFIX + bare).padEnd(ID_LENGTH, '0').slice(0, ID_LENGTH);
+}
+
+function spellUuid(name, pack) {
+  return `Compendium.${pack || PACK}.Item.${spellId(name)}`;
+}
+
+/**
+ * A content link Foundry renders as a clickable, draggable chip.
+ * Dragging it onto the sheet pulls in the real spell, with school, components
+ * and damage, instead of a hollow copy that rolls nothing.
+ */
+function spellLink(name, pack) {
+  const label = titleCase(name);
+  return `@UUID[${spellUuid(name, pack)}]{${label}}`;
+}
+
+module.exports = {
+  spellId, spellUuid, spellLink, titleCase, PACK, PREFIX, ID_LENGTH,
+};
+
+};
+
+__defs["foundry"] = function (module, exports, require) {
+'use strict';
+
+const { ABILITIES, SKILLS } = require('./constants');
+
+const SYSTEM_VERSION = '5.3.3';
+const CORE_VERSION = '14.363';
+const RULES = '2024';
+
+const ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+/** Foundry document ids are 16 random alphanumeric characters. */
+function randomId() {
+  let s = '';
+  for (let i = 0; i < 16; i++) {
+    s += ID_CHARS[Math.floor(Math.random() * ID_CHARS.length)];
+  }
+  return s;
+}
+
+/** Token footprint per creature size, as Foundry sets it. */
+const TOKEN_SIZE = { tiny: 0.5, sm: 1, med: 1, lg: 2, huge: 3, grg: 4 };
+
+/** Language names Foundry knows, mapped to its keys. */
+const LANGUAGES = {
+  common: 'common', dwarvish: 'dwarvish', elvish: 'elvish', giant: 'giant',
+  gnomish: 'gnomish', goblin: 'goblin', halfling: 'halfling', orc: 'orc',
+  abyssal: 'abyssal', celestial: 'celestial', draconic: 'draconic',
+  'deep speech': 'deep', infernal: 'infernal', primordial: 'primordial',
+  sylvan: 'sylvan', undercommon: 'undercommon', druidic: 'druidic',
+  aarakocra: 'aarakocra', gith: 'gith', "thieves' cant": 'cant',
+};
+
+const abilityMod = (score) => Math.floor((score - 10) / 2);
+
+/**
+ * Foundry stores skills and saves as proficiency multipliers, not as the
+ * printed bonus. Turn "Perception +8" back into "proficient" or "expertise",
+ * and keep whatever is left over as an explicit bonus so the total still
+ * matches the stat block.
+ */
+function proficiencyFrom(bonus, mod, pb) {
+  const over = bonus - mod;
+  if (over <= 0) return { multiplier: 0, remainder: over };
+  const multiplier = Math.min(2, Math.max(0, Math.round(over / pb)));
+  return { multiplier, remainder: over - multiplier * pb };
+}
+
+/** "1d6+2" -> {number: 1, denomination: 6, bonus: 2} */
+function splitFormula(formula) {
+  const m = /^(\d+)d(\d+)\s*([+-]\s*\d+)?$/i.exec(String(formula).trim());
+  if (!m) {
+    const flat = /^\d+$/.test(String(formula).trim());
+    return flat ? { number: null, denomination: null, bonus: Number(formula) } : null;
+  }
+  return {
+    number: Number(m[1]),
+    denomination: Number(m[2]),
+    bonus: m[3] ? Number(m[3].replace(/\s+/g, '')) : 0,
+  };
+}
+
+/**
+ * The modifier Foundry adds to a weapon's damage by itself.
+ * Measured in a real import (Foundry v14.363, dnd5e 5.3.3) with tools/probe.js:
+ * an NPC with STR +0 and DEX +5 whose weapons store a bare 1d4 displays
+ * "1d4 + 5" for both melee and ranged. Melee therefore takes the better of
+ * strength and dexterity, the way finesse weapons work, and ranged takes
+ * dexterity. Do not change this without rerunning the probe.
+ */
+
+function damagePart(dmg) {
+  const split = splitFormula(dmg.formula);
+  if (!split) return null;
+  const part = {
+    number: split.number,
+    denomination: split.denomination,
+    types: [dmg.type],
+    custom: { enabled: false },
+    scaling: { number: 1 },
+  };
+  if (split.bonus) part.bonus = String(split.bonus);
+  return part;
+}
+
+function stats() {
+  return {
+    coreVersion: CORE_VERSION,
+    systemId: 'dnd5e',
+    systemVersion: SYSTEM_VERSION,
+    compendiumSource: null,
+    duplicateSource: null,
+    exportSource: null,
+  };
+}
+
+const source = () => ({ revision: 1, rules: RULES });
+
+module.exports = {
+  SYSTEM_VERSION, CORE_VERSION, RULES, TOKEN_SIZE, LANGUAGES,
+  randomId, abilityMod, proficiencyFrom, splitFormula,
+  damagePart, stats, source,
+};
+
+};
+
+__defs["flags"] = function (module, exports, require) {
+'use strict';
+
+/**
+ * Sheet switches that live under flags.dnd5e. The names were taken from a real
+ * export in which every option was turned on by hand:
+ * test/reference/orc-all-options.json. Do not rename them from memory.
+ *
+ * Each entry matches the name of a stat block trait. The trait still becomes an
+ * item, so the wording stays readable on the sheet; the flag only makes the
+ * rule take effect.
+ */
+const TRAIT_FLAGS = [
+  [/^diamond\s+soul/i,              'diamondSoul'],
+  [/^enhanced\s+dual\s+wielding/i,  'enhancedDualWielding'],
+  [/^alert\b/i,                     'initiativeAlert'],
+  [/^jack\s+of\s+all\s+trades/i,    'jackOfAllTrades'],
+  [/^observant/i,                   'observantFeat'],
+  [/^tavern\s+brawler/i,            'tavernBrawlerFeat'],
+  [/^reliable\s+talent/i,           'reliableTalent'],
+  [/^remarkable\s+athlete/i,        'remarkableAthlete'],
+  [/^tool\s+expertise/i,            'toolExpertise'],
+  [/^elven\s+accuracy/i,            'elvenAccuracy'],
+  [/^(?:halfling\s+)?lucky/i,       'halflingLucky'],
+  [/^(?:halfling\s+)?nimbleness/i,  'halflingNimbleness'],
+  [/^powerful\s+build/i,            'powerfulBuild'],
+];
+
+/**
+ * "scores a critical hit on a roll of 19 or 20" -> 19
+ * Also reads the "18-20" form that magic weapons and homebrew use.
+ */
+function criticalThreshold(text) {
+  if (!/critical\s+hit/i.test(text)) return null;
+
+  const range = /roll\s+of\s+(?:a\s+)?(\d{2})\s*(?:or|-|–|to)\s*(?:a\s+)?(\d{2})/i.exec(text);
+  if (range) {
+    const low = Math.min(Number(range[1]), Number(range[2]));
+    return low >= 2 && low <= 20 ? low : null;
+  }
+
+  const single = /roll\s+of\s+(?:a\s+)?(\d{2})\s+or\s+higher/i.exec(text);
+  if (single) {
+    const n = Number(single[1]);
+    return n >= 2 && n <= 20 ? n : null;
+  }
+  return null;
+}
+
+/** Collects every flag a stat block implies. Returns {} when there is none. */
+function buildFlags(sb) {
+  const dnd5e = {};
+
+  const entries = []
+    .concat(sb.traits || [], sb.actions || [], sb.bonusActions || [],
+      sb.reactions || [], sb.legendaryActions || []);
+
+  for (const entry of entries) {
+    const name = entry.rawName || entry.name || '';
+
+    for (const [pattern, flag] of TRAIT_FLAGS) {
+      if (pattern.test(name)) dnd5e[flag] = true;
+    }
+
+    const crit = criticalThreshold(entry.text || '');
+    if (crit !== null) {
+      // A lower threshold wins: the most generous rule on the sheet applies.
+      const isSpell = /spell/i.test(entry.text);
+      const key = isSpell ? 'spellCriticalThreshold' : 'weaponCriticalThreshold';
+      if (dnd5e[key] === undefined || crit < dnd5e[key]) dnd5e[key] = crit;
+    }
+  }
+
+  return Object.keys(dnd5e).length ? { dnd5e } : {};
+}
+
+module.exports = { buildFlags, criticalThreshold, TRAIT_FLAGS };
+
+};
+
+__defs["effects"] = function (module, exports, require) {
+'use strict';
+
+const { randomId } = require('./foundry');
+const V = require('./vocab');
+
+const { alt, CONDITION_WORDS, CONDITION_TRIGGERS, CONDITION_NEGATIONS,
+  DURATION_PHRASES } = V;
+
+/*
+ * Conditions an entry puts on its target, as Foundry ActiveEffects.
+ *
+ * The shape was read off dnd5e's own Hold Person and Invisibility: the effect
+ * sits on the item, disabled and not transferred, and the activity carries
+ * only its id. Applying it copies it onto the target, where it switches on.
+ *
+ * The hard part is not the shape, it is not crying wolf. A stat block says
+ * "poisoned" far more often than it inflicts the condition - it is immune to
+ * it, it ignores it, the condition ends. So a word on its own is never
+ * enough: it must follow a word that puts it on someone, and the sentence
+ * must not be one of the ones that take it away again.
+ */
+
+function lookup(table) {
+  const map = {};
+  for (const [key, words] of Object.entries(table)) {
+    for (const w of words) map[w.toLowerCase()] = key;
+  }
+  return map;
+}
+
+const CONDITION_BY_WORD = lookup(CONDITION_WORDS);
+const ANY_CONDITION = alt(Object.values(CONDITION_WORDS).reduce((a, b) => a.concat(b), []));
+const ANY_TRIGGER = alt(CONDITION_TRIGGERS);
+const ANY_NEGATION = alt(CONDITION_NEGATIONS);
+
+/** The icon dnd5e keeps for each condition, so the effect looks right. */
+const CONDITION_IMG = (status) => `systems/dnd5e/icons/svg/statuses/${status}.svg`;
+
+/** Conditions that drag others along, the way the rules define them. */
+const IMPLIED = {
+  paralyzed: ['incapacitated'],
+  stunned: ['incapacitated'],
+  unconscious: ['incapacitated', 'prone'],
+  petrified: ['incapacitated'],
+};
+
+/** German and English names, for the effect's own label. */
+const LABELS = {
+  blinded: 'Blind', charmed: 'Bezaubert', deafened: 'Taub',
+  frightened: 'Verängstigt', grappled: 'Gepackt', incapacitated: 'Kampfunfähig',
+  invisible: 'Unsichtbar', paralyzed: 'Gelähmt', petrified: 'Versteinert',
+  poisoned: 'Vergiftet', prone: 'Liegend', restrained: 'Festgesetzt',
+  stunned: 'Betäubt', unconscious: 'Bewusstlos', exhaustion: 'Erschöpfung',
+};
+
+/**
+ * How long it lasts, in the shape dnd5e stores.
+ *
+ * Measured, not guessed: Hold Person keeps a minute as 60 seconds with
+ * expiry "turnStart", and a round-based duration is accepted the same way.
+ */
+function durationOf(sentence) {
+  const text = sentence.toLowerCase();
+
+  for (const phrase of DURATION_PHRASES.nextTurnEnd) {
+    if (text.includes(phrase)) {
+      return { value: 1, units: 'rounds', expiry: 'turnEnd', expired: false };
+    }
+  }
+  for (const phrase of DURATION_PHRASES.nextTurnStart) {
+    if (text.includes(phrase)) {
+      return { value: 1, units: 'rounds', expiry: 'turnStart', expired: false };
+    }
+  }
+
+  const span = /\b(?:for|für|fuer)\s+(\d+)\s*(minute|minuten|hour|hours|stunde|stunden|round|rounds|runde|runden)\b/i
+    .exec(sentence);
+  if (span) {
+    const n = Number(span[1]);
+    const unit = span[2].toLowerCase();
+    if (/round|runde/.test(unit)) {
+      return { value: n, units: 'rounds', expiry: 'turnStart', expired: false };
+    }
+    const seconds = /hour|stunde/.test(unit) ? n * 3600 : n * 60;
+    return { value: seconds, units: 'seconds', expiry: 'turnStart', expired: false };
+  }
+
+  return null;
+}
+
+/**
+ * True when this passage takes the condition away rather than giving it.
+ *
+ * Two places are looked at, and only two. The match itself, which spans
+ * from the trigger word to the condition - "is immune to the poisoned", "is
+ * no longer frightened" - and the words just before it, for "immune to"
+ * phrasings that start earlier.
+ *
+ * A plain "nicht" is deliberately not on that list. German puts it in the
+ * most ordinary of these sentences - "wer den Rettungswurf nicht besteht,
+ * ist vergiftet" - where it negates the save, not the condition. It counts
+ * only when it sits directly in front of the condition itself.
+ */
+const NEGATION_RE = new RegExp(`\\b(?:${ANY_NEGATION})\\b`, 'i');
+const DIRECT_NICHT = new RegExp(
+  `\\bnicht\\s+(?:\\w+\\s+)?(?:${ANY_CONDITION})\\b`, 'i'
+);
+
+function negated(sentence, match, at) {
+  if (NEGATION_RE.test(match)) return true;
+  if (DIRECT_NICHT.test(match)) return true;
+  const before = sentence.slice(Math.max(0, at - 40), at);
+  return NEGATION_RE.test(before);
+}
+/**
+ * Reads the conditions an entry's text puts on its target.
+ *
+ * Sentence by sentence, because the duration belongs to the sentence that
+ * names the condition, and a stat block often holds several.
+ */
+function parseConditions(text) {
+  if (!text) return [];
+  const found = new Map();
+
+  for (const sentence of String(text).split(/(?<=[.!?])\s+/)) {
+    const re = new RegExp(
+      /*
+       * Up to sixty characters between the two. German likes to put the
+       * duration in the middle - "ist bis zum Ende seines nächsten Zuges
+       * geblendet" - and thirty was not enough to reach across it. The
+       * false-alarm net over every fixture is what keeps this honest.
+       */
+      `\\b(${ANY_TRIGGER})\\b[^.]{0,60}?\\b(${ANY_CONDITION})\\b`, 'gi'
+    );
+    let m;
+    while ((m = re.exec(sentence)) !== null) {
+      const status = CONDITION_BY_WORD[m[2].toLowerCase()];
+      if (!status || negated(sentence, m[0], m.index)) continue;
+      if (found.has(status)) continue;
+      found.set(status, { status, duration: durationOf(sentence) });
+    }
+  }
+
+  return [...found.values()];
+}
+
+/**
+ * The ActiveEffect an item carries for one condition.
+ *
+ * disabled and transfer: false are what make it an effect for the target
+ * rather than for its owner - the creature with the poisonous bite is not
+ * itself poisoned.
+ */
+function buildEffect(condition, itemName) {
+  const statuses = [condition.status].concat(IMPLIED[condition.status] || []);
+  const label = LABELS[condition.status] || condition.status;
+
+  return {
+    _id: randomId(),
+    name: label,
+    img: CONDITION_IMG(condition.status),
+    type: 'base',
+    disabled: true,
+    transfer: false,
+    statuses,
+    duration: condition.duration
+      || { value: null, units: '', expiry: 'turnStart', expired: false },
+    description: `<p>Aus "${itemName}" gelesen.</p>`,
+    changes: [],
+    system: { changes: [] },
+    flags: {},
+    tint: '#ffffff',
+    sort: 0,
+    showIcon: 1,
+    start: null,
+    folder: null,
+    origin: null,
+  };
+}
+
+/**
+ * Effects for one entry, plus the references its activity needs.
+ *
+ * onSave false where the entry calls for a saving throw: a target that makes
+ * its save is not given the condition. Where there is no save - a bite that
+ * simply knocks prone on a hit - the field is left off, the way dnd5e leaves
+ * it off its own Invisibility.
+ */
+function effectsFor(entry) {
+  const conditions = parseConditions(entry.text);
+  if (!conditions.length) return { effects: [], refs: [] };
+
+  const effects = conditions.map((c) => buildEffect(c, entry.name));
+  const hasSave = !!entry.save;
+
+  const refs = effects.map((e) => {
+    const ref = { _id: e._id, level: {} };
+    if (hasSave) ref.onSave = false;
+    return ref;
+  });
+
+  return { effects, refs };
+}
+
+module.exports = { parseConditions, buildEffect, effectsFor, LABELS, IMPLIED };
+
+};
+
+__defs["actor"] = function (module, exports, require) {
+'use strict';
+
+const { ABILITIES, SKILLS } = require('./constants');
+const {
+  TOKEN_SIZE, LANGUAGES, randomId, abilityMod, proficiencyFrom, stats, source,
+} = require('./foundry');
+const { buildFlags } = require('./flags');
+const { titleCase } = require('./compendium');
+
+const SKILL_ABILITY = {
+  acr: 'dex', ani: 'wis', arc: 'int', ath: 'str', dec: 'cha', his: 'int',
+  ins: 'wis', itm: 'cha', inv: 'int', med: 'wis', nat: 'int', prc: 'wis',
+  prf: 'cha', per: 'cha', rel: 'int', slt: 'dex', ste: 'dex', sur: 'wis',
+};
+
+const roll = () => ({ min: null, max: null, mode: 0 });
+
+function buildAbilities(sb) {
+  const out = {};
+  for (const key of ABILITIES) {
+    const parsed = sb.abilities[key];
+    const score = parsed ? parsed.score : 10;
+    const mod = parsed && parsed.mod !== undefined ? parsed.mod : abilityMod(score);
+
+    const entry = {
+      value: score,
+      proficient: 0,
+      max: null,
+      bonuses: { check: '', save: '' },
+      check: { roll: roll() },
+      save: { roll: roll() },
+    };
+
+    const saveBonus = sb.saves[key];
+    if (saveBonus !== undefined) {
+      const { multiplier, remainder } = proficiencyFrom(saveBonus, mod, sb.pb);
+      entry.proficient = multiplier > 0 ? 1 : 0;
+      // Anything the proficiency bonus does not explain stays as a bonus,
+      // so the sheet still shows the number the stat block printed.
+      const explained = mod + (entry.proficient ? sb.pb : 0);
+      if (saveBonus !== explained) entry.bonuses.save = String(saveBonus - explained);
+    }
+    out[key] = entry;
+  }
+  return out;
+}
+
+function buildSkills(sb) {
+  const out = {};
+  for (const key of Object.values(SKILLS)) {
+    const ability = SKILL_ABILITY[key];
+    const parsed = sb.abilities[ability];
+    const mod = parsed ? parsed.mod : 0;
+
+    const entry = {
+      ability,
+      roll: roll(),
+      value: 0,
+      bonuses: { check: '', passive: '' },
+    };
+
+    const bonus = sb.skills[key];
+    if (bonus !== undefined) {
+      const { multiplier } = proficiencyFrom(bonus, mod, sb.pb);
+      entry.value = multiplier;
+      const explained = mod + multiplier * sb.pb;
+      if (bonus !== explained) entry.bonuses.check = String(bonus - explained);
+    }
+    out[key] = entry;
+  }
+  return out;
+}
+
+function buildSenses(sb) {
+  const ranges = {};
+  for (const key of ['blindsight', 'darkvision', 'tremorsense', 'truesight']) {
+    if (sb.senses[key]) ranges[key] = sb.senses[key];
+  }
+  return { special: sb.senses.special || '', ranges, units: 'ft' };
+}
+
+function buildMovement(sb) {
+  // Foundry stores movement speeds as strings.
+  const out = {
+    units: 'ft',
+    hover: !!sb.speed.hover,
+    bonus: '',
+    special: sb.speed.special || '',
+    ignoredDifficultTerrain: [],
+  };
+  // Foundry writes every mode, including the ones that are zero.
+  for (const key of ['walk', 'fly', 'swim', 'climb', 'burrow']) {
+    out[key] = String(sb.speed[key] || 0);
+  }
+  return out;
+}
+
+function buildLanguages(sb) {
+  const value = [];
+  const custom = [];
+  for (const name of sb.languages.value) {
+    const key = LANGUAGES[name.toLowerCase()];
+    if (key) value.push(key);
+    else custom.push(name);
+  }
+  if (sb.languages.custom) custom.push(sb.languages.custom);
+  return {
+    value,
+    custom: custom.join('; '),
+    communication: { telepathy: { units: 'ft', value: sb.telepathy ?? null } },
+  };
+}
+
+const typeList = (list, withBypasses) => {
+  const out = { value: list.value.slice(), custom: list.custom || '' };
+  // "mgc" marks damage that only non-magical sources are stopped by, which is
+  // how a stat block's "from nonmagical attacks" has to reach the sheet.
+  if (withBypasses) out.bypasses = (list.bypasses || []).slice();
+  return out;
+};
+
+/**
+ * Spell slots. Foundry reads `override` as "this creature simply has this
+ * many", which is what a stat block states, and keeps `value` as the count
+ * still unspent.
+ */
+function buildSpells(sb) {
+  const out = {};
+  for (let n = 1; n <= 9; n++) out[`spell${n}`] = { value: 0 };
+  out.pact = { value: 0 };
+
+  for (const sc of sb.spellcasting) {
+    for (const group of sc.groups) {
+      if (group.slots === null || !group.level) continue;
+      if (group.level < 1 || group.level > 9) continue;
+      out[`spell${group.level}`] = { value: group.slots, override: group.slots };
+    }
+  }
+  return out;
+}
+
+/** The ability a creature casts with, taken from its first spellcasting entry. */
+function castingAbility(sb) {
+  for (const sc of sb.spellcasting) {
+    if (sc.ability) return sc.ability;
+  }
+  return '';
+}
+
+/**
+ * The caster level a stat block prints. Foundry scales cantrip damage by it,
+ * so leaving it at zero quietly costs a 9th-level mage half its fire bolt.
+ */
+function casterLevel(sb) {
+  for (const sc of sb.spellcasting) {
+    if (sc.casterLevel) return sc.casterLevel;
+  }
+  return 0;
+}
+
+/**
+ * Foundry works the spell save DC out from ability and proficiency. When the
+ * printed DC disagrees, the difference is carried as a bonus rather than left
+ * to differ in silence.
+ */
+function spellDcBonus(sb, mods, pb) {
+  const ability = castingAbility(sb);
+  if (!ability) return '';
+
+  for (const sc of sb.spellcasting) {
+    if (!sc.dc) continue;
+    const computed = 8 + (mods[ability] || 0) + pb;
+    if (sc.dc !== computed) return String(sc.dc - computed);
+    return '';
+  }
+  return '';
+}
+
+/**
+ * The parsed spell list, kept on the actor so the companion macro can look the
+ * spells up in whatever compendium this world uses. Their ids differ from pack
+ * to pack, so the macro searches by name instead of guessing an address.
+ */
+function spellFlags(sb) {
+  if (!sb.spellcasting.length) return undefined;
+
+  return sb.spellcasting.map((sc) => ({
+    name: sc.name,
+    innate: sc.innate,
+    ability: sc.ability,
+    dc: sc.dc,
+    groups: sc.groups.map((g) => ({
+      mode: g.mode,
+      level: g.level,
+      slots: g.slots,
+      perDay: g.perDay,
+      spells: g.spells.map((s) => titleCase(s.name)),
+    })),
+  }));
+}
+
+function buildActor(sb, items) {
+  const size = sb.size || 'med';
+  const pb = sb.pb || 0;
+  const mods = {};
+  for (const key of ABILITIES) {
+    const ability = sb.abilities[key] || {};
+    // The printed modifier wins; it is what the rest of the block was built on.
+    mods[key] = ability.mod === null || ability.mod === undefined
+      ? abilityMod(ability.score)
+      : ability.mod;
+  }
+  const footprint = TOKEN_SIZE[size] || 1;
+
+  return {
+    name: sb.name,
+    type: 'npc',
+    img: 'systems/dnd5e/icons/svg/actors/npc.svg',
+    system: {
+      abilities: buildAbilities(sb),
+      details: {
+        cr: sb.cr === null ? 0 : sb.cr,
+        alignment: sb.alignment || '',
+        type: { value: sb.type || '', subtype: sb.subtype || '' },
+        biography: { value: '', public: '' },
+        ideal: '', bond: '', flaw: '',
+        race: null,
+        habitat: { value: [], custom: '' },
+        treasure: { value: [] },
+      },
+      attributes: {
+        // "flat" pins the printed armour class instead of recomputing it.
+        ac: { calc: 'flat', flat: sb.ac.value === null ? 10 : sb.ac.value },
+        hp: {
+          value: sb.hp.average, max: sb.hp.average,
+          formula: sb.hp.formula || '', temp: null, tempmax: null,
+        },
+        senses: buildSenses(sb),
+        movement: buildMovement(sb),
+        init: {
+          ability: '',
+          roll: roll(),
+          bonus: sb.initiative === null ? '' : String(sb.initiative),
+        },
+        attunement: { max: 3 },
+        spellcasting: castingAbility(sb),
+        exhaustion: 0,
+        concentration: {
+          ability: '', roll: roll(), bonuses: { save: '' }, limit: 1,
+        },
+        loyalty: {},
+        hd: { spent: 0 },
+        death: {
+          roll: roll(), success: 0, failure: 0, bonuses: { save: '' },
+        },
+        price: { value: null, denomination: 'gp' },
+        spell: { level: casterLevel(sb) },
+      },
+      traits: {
+        size,
+        di: typeList(sb.damageImmunities, true),
+        dr: typeList(sb.damageResistances, true),
+        dv: typeList(sb.damageVulnerabilities, true),
+        ci: typeList(sb.conditionImmunities, false),
+        dm: { amount: {}, bypasses: [] },
+        languages: buildLanguages(sb),
+        // Foundry tracks hit dice and death saves for important NPCs, which is
+        // what you want for a creature the party fights as a set piece.
+        important: sb.legendaryActions.length > 0 || sb.legendaryResistances > 0,
+      },
+      currency: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+      bonuses: {
+        mwak: { attack: '', damage: '' },
+        rwak: { attack: '', damage: '' },
+        msak: { attack: '', damage: '' },
+        rsak: { attack: '', damage: '' },
+        abilities: { check: '', save: '', skill: '' },
+        spell: { dc: spellDcBonus(sb, mods, pb) },
+      },
+      skills: buildSkills(sb),
+      tools: {},
+      spells: buildSpells(sb),
+      resources: {
+        legact: { max: sb.legendaryActions.length ? 3 : 0, spent: 0 },
+        legres: { max: sb.legendaryResistances, spent: 0 },
+        lair: {
+          value: sb.lairActions.length > 0, initiative: null, inside: false,
+        },
+      },
+      source: source(),
+    },
+    items,
+    prototypeToken: {
+      name: sb.name,
+      displayName: 0,
+      actorLink: false,
+      width: footprint,
+      height: footprint,
+      depth: 1,
+      texture: {
+        src: 'systems/dnd5e/icons/svg/actors/npc.svg',
+        anchorX: 0.5, anchorY: 0.5, fit: 'contain',
+        scaleX: 1, scaleY: 1, tint: '#ffffff', alphaThreshold: 0.75,
+      },
+      lockRotation: false,
+      rotation: 0,
+      alpha: 1,
+      disposition: -1,
+      displayBars: 0,
+      bar1: { attribute: 'attributes.hp' },
+      bar2: { attribute: null },
+      sight: {
+        enabled: false, range: 0, angle: 360, visionMode: 'basic',
+        color: null, attenuation: 0.1, brightness: 0, saturation: 0, contrast: 0,
+      },
+      detectionModes: {},
+      occludable: { radius: 0 },
+      ring: {
+        enabled: false,
+        colors: { ring: null, background: null },
+        effects: 1,
+        subject: { scale: 1, texture: null },
+      },
+      turnMarker: { mode: 1, animation: null, src: null, disposition: false },
+      movementAction: null,
+      flags: {},
+      randomImg: false,
+      appendNumber: false,
+      prependAdjective: false,
+    },
+    effects: [],
+    folder: null,
+    flags: (() => {
+      const flags = buildFlags(sb);
+      const spells = spellFlags(sb);
+      // Kept under the tool's own key so nothing collides with dnd5e or a module.
+      if (spells) flags.statblock2foundry = { spellcasting: spells };
+      return flags;
+    })(),
+    _stats: stats(),
+    ownership: { default: 0 },
+  };
+}
+
+module.exports = { buildActor, buildAbilities, buildSkills, SKILL_ABILITY };
+
+};
+
+__defs["items"] = function (module, exports, require) {
+'use strict';
+
+const {
+  randomId, splitFormula, damagePart, stats, source,
+} = require('./foundry');
+const { spellLink } = require('./compendium');
+const { effectsFor } = require('./effects');
+
+/** Escapes stat block prose for the item description, which is HTML. */
+function html(text) {
+  const escaped = String(text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<p>${escaped}</p>`;
+}
+
+/** Shared scaffolding every activity carries. */
+function activityBase(id, activation) {
+  return {
+    _id: id,
+    img: null,
+    sort: 0,
+    activation: { type: activation, value: 1, override: false },
+    consumption: { scaling: { allowed: false }, spellSlot: true, targets: [] },
+    description: {},
+    duration: { units: 'inst', concentration: false, override: false },
+    effects: [],
+    flags: {},
+    range: { units: 'self', override: false },
+    target: {
+      template: { contiguous: false, stationary: false, units: 'ft' },
+      affects: { choice: false },
+      override: false,
+      prompt: true,
+    },
+    uses: { spent: 0, recovery: [] },
+    visibility: {
+      level: {}, requireAttunement: false,
+      requireIdentification: false, requireMagic: false,
+    },
+  };
+}
+
+/** Turns "Recharge 5-6" or "3/Day" into Foundry's uses/recovery pair. */
+function usesFrom(uses) {
+  if (!uses) return { spent: 0, recovery: [] };
+  if (uses.type === 'recharge') {
+    return {
+      max: '1',
+      spent: 0,
+      recovery: [{ period: 'recharge', type: 'recoverAll', formula: String(uses.min) }],
+    };
+  }
+  if (uses.type === 'per') {
+    return {
+      max: String(uses.count),
+      spent: 0,
+      recovery: [{ period: uses.period === 'day' ? 'day' : uses.period, type: 'recoverAll' }],
+    };
+  }
+  if (uses.type === 'rest') {
+    return { max: '1', spent: 0, recovery: [{ period: 'sr', type: 'recoverAll' }] };
+  }
+  return { spent: 0, recovery: [] };
+}
+
+/** The area a breath weapon or aura covers. */
+function templateFor(area) {
+  if (!area) return { contiguous: false, stationary: false, units: 'ft' };
+  const t = {
+    size: String(area.size),
+    type: area.shape,
+    units: 'ft',
+    contiguous: false,
+    stationary: false,
+  };
+  if (area.width) t.width = String(area.width);
+  return t;
+}
+
+/** A save activity: breath weapons, auras, "must succeed on a DC X save". */
+function saveActivity(entry, activation) {
+  const act = activityBase(randomId(), activation);
+  act.type = 'save';
+  act.save = {
+    ability: [entry.save.ability],
+    dc: { formula: String(entry.save.dc), calculation: 'initial' },
+  };
+  act.damage = {
+    onSave: entry.onSave === 'half' ? 'half' : 'none',
+    parts: (entry.damage || []).map(damagePart).filter(Boolean),
+  };
+  if (entry.area) act.target.template = templateFor(entry.area);
+  return act;
+}
+
+/** An attack activity. The to-hit is pinned flat so it matches the print. */
+function attackActivity(attack, activation) {
+  const act = activityBase(randomId(), activation);
+  act.type = 'attack';
+  act.attack = {
+    type: { value: attack.attackKind },
+    critical: {},
+    flat: true,
+    bonus: String(attack.toHit),
+    /*
+     * No ability on the damage. Every weapon here is stored as 'natural',
+     * and on those Foundry otherwise adds max(STR, DEX) to the base damage
+     * on its own - so the printed bonus had to be written as the difference,
+     * which showed up as "3d10 + -2" and, before that, gave the gnoll's
+     * longbow a point too many. 'none' switches that off (measured against
+     * a probe item: '' gives +2, 'int' gives +3, 'none' gives none), and
+     * the printed damage can simply be written as it stands.
+     */
+    ability: 'none',
+  };
+  // The weapon's own base damage is used; extra damage riders go in parts.
+  act.damage = {
+    parts: attack.damage.slice(1).map(damagePart).filter(Boolean),
+    critical: {},
+    includeBase: true,
+  };
+  return act;
+}
+
+function itemStats() {
+  return Object.assign({}, stats(), {
+    createdTime: Date.now(), modifiedTime: Date.now(),
+  });
+}
+
+function wrapItem(name, type, system, img, effects) {
+  return {
+    name,
+    type,
+    system,
+    img: img || 'systems/dnd5e/icons/svg/items/feature.svg',
+    _id: randomId(),
+    effects: effects || [],
+    folder: null,
+    sort: 0,
+    flags: {},
+    _stats: itemStats(),
+    ownership: { default: 0 },
+  };
+}
+
+/** A weapon item, for any entry that carries an attack roll. */
+
+/**
+ * Hangs the conditions an entry inflicts onto the item that inflicts them.
+ *
+ * Every activity gets the same references. Which roll carries the condition
+ * is not always written down, and one hung on the wrong activity is simply
+ * never applied.
+ */
+function withEffects(entry, activities) {
+  const { effects, refs } = effectsFor(entry);
+  if (!effects.length) return [];
+  for (const activity of Object.values(activities)) {
+    activity.effects = (activity.effects || []).concat(refs);
+  }
+  return effects;
+}
+
+function buildWeapon(entry, activation, mods) {
+  const attack = entry.attack;
+  const activities = {};
+  const atk = attackActivity(attack, activation);
+  activities[atk._id] = atk;
+
+  if (entry.save) {
+    const sv = saveActivity(entry, activation);
+    activities[sv._id] = sv;
+  }
+
+  const range = { units: 'ft' };
+  if (attack.range.reach !== null) range.reach = attack.range.reach;
+  if (attack.range.value !== null) range.value = attack.range.value;
+  if (attack.range.long !== null) range.long = attack.range.long;
+
+  // The printed damage, as it stands: the activity's ability is 'none',
+  // so Foundry adds nothing of its own on top.
+  const first = attack.damage[0];
+  const base = {
+    types: [], custom: { enabled: false }, scaling: { number: 1 },
+  };
+  if (first) {
+    const split = splitFormula(first.formula);
+    if (split) {
+      base.number = split.number;
+      base.denomination = split.denomination;
+      base.types = [first.type];
+      if (split.bonus !== 0) base.bonus = String(split.bonus);
+    }
+  }
+
+  const system = {
+    description: { value: html(entry.text), chat: '' },
+    identified: true,
+    equipped: true,
+    attunement: 'required',
+    attuned: true,
+    proficient: 1,
+    quantity: 1,
+    type: { value: 'natural', baseItem: '' },
+    activities,
+    range,
+    damage: {
+      base,
+      versatile: { types: [], custom: { enabled: false }, scaling: { number: 1 } },
+    },
+    uses: usesFrom(entry.uses),
+    identifier: '',
+    source: source(),
+    unidentified: { description: '' },
+    container: null,
+    weight: { value: 0, units: 'lb' },
+    price: { value: 0, denomination: 'gp' },
+    rarity: '',
+    crew: { value: [] },
+    ammunition: {},
+    armor: {},
+    properties: [],
+  };
+
+  if (attack.versatile) {
+    const v = splitFormula(attack.versatile);
+    if (v) {
+      system.damage.versatile = {
+        number: v.number,
+        denomination: v.denomination,
+        types: first ? [first.type] : [],
+        custom: { enabled: false },
+        scaling: { number: 1 },
+      };
+      system.properties.push('ver');
+    }
+  }
+
+  return wrapItem(entry.name, 'weapon', system, null, withEffects(entry, activities));
+}
+
+/** "1st", "2nd", "3rd", "4th" … */
+function ordinal(n) {
+  const rest = n % 100;
+  if (rest >= 11 && rest <= 13) return `${n}th`;
+  return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+}
+
+function groupLabel(group) {
+  if (group.mode === 'atwill') {
+    return group.level ? `${ordinal(group.level)} level (at will)` : 'At will';
+  }
+  if (group.perDay !== null) {
+    return `${group.perDay}/day${group.each ? ' each' : ''}`;
+  }
+  if (group.level === 0) return 'Cantrips (at will)';
+  return group.slots === null
+    ? `${ordinal(group.level)} level`
+    : `${ordinal(group.level)} level (${group.slots} slot${group.slots === 1 ? '' : 's'})`;
+}
+
+/**
+ * Renders the spell list as Foundry content links.
+ *
+ * Deliberately no hollow spell items: a stub carries no school, no components
+ * and no damage, so it rolls nothing and quietly states the wrong level. The
+ * reference export shows exactly that going wrong for two spells whose names
+ * contain an apostrophe. A link instead opens the real compendium entry, and
+ * dragging it onto the sheet brings the whole spell with it.
+ */
+function spellListHtml(sc) {
+  const parts = [];
+  for (const group of sc.groups) {
+    if (!group.spells.length) continue;
+    const links = group.spells.map((s) => {
+      const link = spellLink(s.name);
+      return s.note ? `${link} (${s.note})` : link;
+    });
+    parts.push(`<p><strong>${groupLabel(group)}:</strong> ${links.join(', ')}</p>`);
+  }
+  if (!parts.length) return '';
+
+  return '<hr><p><em>Aus dem Statblock gelesen. Die Verweise zeigen auf das '
+    + 'Kompendium: anklicken zum Nachschlagen, auf das Blatt ziehen, um den '
+    + 'Zauber samt Werten zu übernehmen.</em></p>' + parts.join('');
+}
+
+/** A feat item, for traits, utility actions and save-only effects. */
+function buildFeat(entry, activation, isTrait, spellcasting) {
+  const activities = {};
+  if (entry.save) {
+    const sv = saveActivity(entry, activation);
+    activities[sv._id] = sv;
+  } else if (!isTrait) {
+    const util = activityBase(randomId(), activation);
+    util.type = 'utility';
+    util.roll = { prompt: false, visible: false };
+    activities[util._id] = util;
+  }
+
+  const description = html(entry.text)
+    + (spellcasting ? spellListHtml(spellcasting) : '');
+
+  const system = {
+    description: { value: description, chat: '' },
+    activities,
+    uses: usesFrom(entry.uses),
+    advancement: {},
+    identifier: '',
+    source: source(),
+    crewed: false,
+    enchant: {},
+    prerequisites: { items: [], repeatable: false },
+    properties: isTrait ? ['trait'] : [],
+    requirements: '',
+    type: { value: '', subtype: '' },
+  };
+
+  return wrapItem(entry.name, 'feat', system, null, withEffects(entry, activities));
+}
+
+/**
+ * Builds every item of a stat block, in sheet order.
+ * `activation` tells Foundry which part of a turn the entry belongs to.
+ */
+function buildItems(sb) {
+  const mods = {};
+  for (const [key, a] of Object.entries(sb.abilities)) mods[key] = a.mod;
+
+  const groups = [
+    ['traits', 'special', true],
+    ['actions', 'action', false],
+    ['bonusActions', 'bonus', false],
+    ['reactions', 'reaction', false],
+    ['legendaryActions', 'legendary', false],
+    ['lairActions', 'lair', false],
+    ['mythicActions', 'legendary', false],
+    ['villainActions', 'legendary', false],
+  ];
+
+  // Each spellcasting entry keeps its parsed spell list, so the feat it
+  // becomes can show the list as compendium links.
+  const casting = new Map();
+  for (const sc of sb.spellcasting || []) casting.set(sc.name, sc);
+
+  const items = [];
+  for (const [field, activation, isTrait] of groups) {
+    for (const entry of sb[field] || []) {
+      if (!entry.name) continue;
+      items.push(
+        entry.attack
+          ? buildWeapon(entry, activation, mods)
+          : buildFeat(entry, activation, isTrait, casting.get(entry.name))
+      );
+    }
+  }
+  return items;
+}
+
+module.exports = {
+  buildItems, buildWeapon, buildFeat, usesFrom, html,
+  activityBase, templateFor, wrapItem, withEffects,
+};
+
+};
+
+__defs["checks"] = function (module, exports, require) {
+'use strict';
+
+const { ABILITIES, pbForCr } = require('./constants');
+
+/*
+ * Plausibility checks on a parsed stat block.
+ *
+ * The parser never refuses a line: whatever it cannot read is left empty, and
+ * an empty field looks exactly like a creature that genuinely has none. Every
+ * serious bug this converter has had was of that shape - a scythe that dealt
+ * no damage, a resistance that silently became an immunity - and each one was
+ * found by a person reading the sheet afterwards, not by the tool.
+ *
+ * So these checks ask two questions the parser cannot ask itself: is something
+ * missing that an entry of this kind must have, and do the numbers the stat
+ * block prints agree with each other? The second kind catches typing and OCR
+ * mistakes in the source text, which no amount of parser work can.
+ *
+ * A finding is never fatal. The conversion still runs; the point is that
+ * nobody imports a broken creature without having been told.
+ */
+
+/** Average of a dice formula like "12d10 + 48", rounded down as the books do. */
+function averageOf(formula) {
+  if (!formula) return null;
+  let total = 0;
+  let sawDice = false;
+  const re = /([+-]?)\s*(?:(\d+)d(\d+)|(\d+))/g;
+  let m;
+  while ((m = re.exec(String(formula).replace(/\s+/g, ''))) !== null) {
+    const sign = m[1] === '-' ? -1 : 1;
+    if (m[2]) {
+      total += sign * Number(m[2]) * ((Number(m[3]) + 1) / 2);
+      sawDice = true;
+    } else {
+      total += sign * Number(m[4]);
+    }
+  }
+  return sawDice ? Math.floor(total) : null;
+}
+
+/** Every named entry of the stat block, whichever section it came from. */
+function allEntries(sb) {
+  return [].concat(
+    sb.traits, sb.actions, sb.bonusActions, sb.reactions,
+    sb.legendaryActions, sb.lairActions, sb.mythicActions, sb.villainActions
+  ).filter((e) => e && e.name);
+}
+
+function checkCoreValues(sb, add) {
+  if (sb.ac.value === null) {
+    add('error', 'Keine Rüstungsklasse',
+      'Die Zeile "Armor Class ..." fehlt oder wurde nicht erkannt. '
+      + 'Foundry setzt den NPC sonst auf RK 10.');
+  }
+  if (sb.hp.average === null) {
+    add('error', 'Keine Trefferpunkte',
+      'Die Zeile "Hit Points ..." fehlt oder wurde nicht erkannt. '
+      + 'Der NPC käme mit 10 TP in der Welt an.');
+  }
+
+  const have = ABILITIES.filter((k) => sb.abilities[k]);
+  if (have.length && have.length < 6) {
+    const missing = ABILITIES.filter((k) => !sb.abilities[k]).map((k) => k.toUpperCase());
+    add('error', `${missing.length} Attribut(e) fehlen`,
+      `Nicht gelesen: ${missing.join(', ')}. Diese stehen auf 10, was Würfe, `
+      + 'Rettungswürfe und Schadensboni verfälscht.');
+  } else if (!have.length) {
+    add('error', 'Keine Attribute erkannt',
+      'Der Attributsblock wurde gar nicht gefunden. Alle sechs Werte stünden auf 10.');
+  }
+
+  if (sb.cr === null) {
+    add('warn', 'Kein Herausforderungsgrad',
+      'Ohne HG gibt es keine Erfahrungspunkte, und der Übungsbonus wird mit +2 '
+      + 'angenommen.');
+  }
+}
+
+function checkArithmetic(sb, add) {
+  // The printed average and the hit dice have to agree; when they do not,
+  // one of the two was mistyped or misread, and we cannot tell which.
+  const fromDice = averageOf(sb.hp.formula);
+  if (fromDice !== null && sb.hp.average !== null
+      && Math.abs(fromDice - sb.hp.average) > 1) {
+    add('warn', 'Trefferpunkte passen nicht zur Formel',
+      `Gedruckt stehen ${sb.hp.average} TP, aus ${sb.hp.formula} ergeben sich `
+      + `aber ${fromDice}. Entweder ist eine Zahl verrutscht, oder der Statblock `
+      + 'setzt die Trefferpunkte frei — bei Homebrew häufig.');
+  }
+
+  // The proficiency bonus follows from the challenge rating; both editions
+  // use the same table.
+  if (sb.cr !== null && sb.pb !== null) {
+    const expected = pbForCr(sb.cr);
+    if (expected !== sb.pb) {
+      add('warn', 'Übungsbonus passt nicht zum Herausforderungsgrad',
+        `HG ${sb.cr} gehört +${expected}, gelesen wurde +${sb.pb}. Entweder ist `
+        + 'der HG falsch gelesen oder der Statblock weicht bewusst ab.');
+    }
+  }
+
+  // Passive Perception is a plain sum, so a mismatch means the skill line or
+  // the ability block was read wrong.
+  const wis = sb.abilities.wis;
+  if (sb.senses.passivePerception !== null && wis) {
+    const bonus = sb.skills.prc !== undefined ? sb.skills.prc : wis.mod;
+    const expected = 10 + bonus;
+    if (expected !== sb.senses.passivePerception) {
+      add('warn', 'Passive Wahrnehmung passt nicht zu den Werten',
+        `Gedruckt steht ${sb.senses.passivePerception}, aus `
+        + (sb.skills.prc !== undefined ? 'der Fertigkeit Wahrnehmung' : 'dem WIS-Modifikator')
+        + ` ergeben sich ${expected}. Entweder wurde die Fertigkeits- oder `
+        + 'Attributszeile nicht sauber gelesen, oder der Statblock rechnet frei.');
+    }
+  }
+}
+
+function checkAttacks(sb, add) {
+  for (const e of allEntries(sb)) {
+    if (!e.attack) continue;
+    if (!e.attack.damage.length && !e.attack.versatile) {
+      add('error', `"${e.name}" trifft, richtet aber keinen Schaden an`,
+        'Ein Trefferwurf wurde erkannt, ein Schadenswurf nicht. In Foundry '
+        + 'würfelt der Angriff dann ins Leere.');
+    }
+    if (e.attack.range.reach === null && e.attack.range.value === null) {
+      add('warn', `"${e.name}" hat keine Reichweite`,
+        'Weder Reichweite noch Entfernung wurden erkannt. Foundry setzt die '
+        + 'Vorgabe ein, meist 1,5 m.');
+    }
+  }
+
+  /*
+   * Dice in an action's text that became no damage roll. Traits are left out
+   * on purpose: a trait that describes damage already printed on the weapon
+   * ("the weapon deals an extra 4d8 radiant damage (included in the attack)")
+   * is the normal case, and warning about it buries the findings that matter.
+   */
+  const active = [].concat(
+    sb.actions, sb.bonusActions, sb.legendaryActions, sb.lairActions,
+    sb.mythicActions, sb.villainActions
+  ).filter((e) => e && e.name);
+  for (const e of active) {
+    if (e.attack || e.damage.length) continue;
+    if (/\d+\s*d\s*\d+/i.test(e.text) && /damage/i.test(e.text)) {
+      add('warn', `Würfel in "${e.name}" wurden nicht zugeordnet`,
+        'Im Text stehen Würfel und das Wort "damage", es entstand aber kein '
+        + 'Schadenswurf. Wenn die Aktion Schaden verursachen soll, trägt der '
+        + 'NPC ihn nicht.');
+    }
+  }
+}
+
+function checkSpellcasting(sb, add) {
+  const announced = allEntries(sb).filter((e) => /spellcasting|zauber/i.test(e.name));
+  if (announced.length && !sb.spellcasting.length) {
+    add('error', 'Zauberwirken angekündigt, aber keine Zauber gelesen',
+      `"${announced[0].name}" steht im Statblock, die Zauberliste wurde aber `
+      + 'nicht erkannt. Der NPC käme ohne einen einzigen Zauber an.');
+  }
+
+  for (const sc of sb.spellcasting) {
+    for (const g of sc.groups) {
+      if (!g.spells.length) {
+        const label = g.mode === 'prepared'
+          ? (g.level === 0 ? 'Zaubertricks' : `${g.level}. Grad`)
+          : g.mode === 'atwill' ? 'Nach Belieben' : `${g.perDay}/Tag`;
+        add('warn', `Zaubergruppe "${label}" ist leer`,
+          'Die Überschrift wurde gelesen, die Zauber dahinter nicht.');
+      }
+    }
+    if (sc.ability === null) {
+      add('warn', 'Kein Zauberattribut erkannt',
+        'Ohne Attribut rechnet Foundry Rettungswurf-SG und Angriffsbonus aus '
+        + 'dem falschen Wert.');
+    }
+  }
+}
+
+function checkSenses(sb, add) {
+  /*
+   * A sense the parser does not know stays in the free-text field, where
+   * Foundry shows it but never uses it. "blindsense" is the common one:
+   * homebrew writes it for blindsight, but the two are not the same rule,
+   * so the converter says so rather than guessing them equal.
+   */
+  if (sb.senses.special) {
+    add('warn', 'Ein Sinn steht nur als Text',
+      `"${sb.senses.special}" wurde keinem Feld zugeordnet. Foundry zeigt ihn `
+      + 'an, rechnet aber nicht damit. Bei Schreibweisen wie "blindsense" '
+      + 'ist meist Blindsicht gemeint - das lässt sich auf dem Blatt in einem '
+      + 'Griff nachtragen.');
+  }
+}
+
+function checkFreeText(sb, add) {
+  const fields = [
+    ['damageResistances', 'Schadensresistenzen'],
+    ['damageImmunities', 'Schadensimmunitäten'],
+    ['damageVulnerabilities', 'Verwundbarkeiten'],
+    ['conditionImmunities', 'Zustandsimmunitäten'],
+  ];
+  const loose = fields
+    .filter(([key]) => sb[key] && sb[key].custom)
+    .map(([key, label]) => `${label}: ${sb[key].custom}`);
+  if (loose.length) {
+    add('warn', 'Teile der Widerstände stehen nur als Text',
+      'Foundry führt diese mit, wendet sie aber nicht selbst an — '
+      + loose.join(' · '));
+  }
+}
+
+/**
+ * Looks a parsed stat block over and returns what is worth knowing before
+ * the import. An empty list means nothing stood out.
+ */
+function checkStatblock(sb) {
+  const findings = [];
+  const add = (level, title, detail) => findings.push({ level, title, detail });
+
+  checkCoreValues(sb, add);
+  checkArithmetic(sb, add);
+  checkAttacks(sb, add);
+  checkSpellcasting(sb, add);
+  checkSenses(sb, add);
+  checkFreeText(sb, add);
+
+  // Errors first: they are the ones that reach the sheet as a broken creature.
+  const rank = { error: 0, warn: 1 };
+  return findings.sort((a, b) => rank[a.level] - rank[b.level]);
+}
+
+module.exports = { checkStatblock, averageOf, checkSpell };
+
+/*
+ * The same two questions as for a stat block, asked of a spell: is something
+ * missing that a spell of this kind must have, and do the printed lines
+ * contradict each other?
+ */
+function checkSpell(spell) {
+  const findings = [];
+  const add = (level, title, detail) => findings.push({ level, title, detail });
+
+  for (const missing of spell.unparsed) {
+    add('error', missing, 'Ohne diese Angabe landet der Zauber mit einem Platzhalter in Foundry.');
+  }
+
+  if (spell.concentration && spell.duration.units === 'inst') {
+    add('warn', 'Konzentration bei augenblicklicher Wirkung',
+      'Die Wirkungsdauer ist "augenblicklich", der Zauber nennt aber Konzentration. '
+      + 'Eines von beidem stimmt nicht.');
+  }
+
+  if (spell.components.materials && !spell.components.material) {
+    add('warn', 'Material genannt, aber kein M',
+      'In den Komponenten steht eine Materialangabe in Klammern, das M fehlt aber.');
+  }
+
+  if (spell.components.material && !spell.components.materials) {
+    add('warn', 'M ohne Material',
+      'Die Komponenten nennen M, aber kein Material in Klammern.');
+  }
+
+  if (!spell.damage.length && !spell.healing && !spell.save && !spell.attack) {
+    add('warn', 'Keine Mechanik erkannt',
+      'Weder Schaden, Heilung, Rettungswurf noch Angriff gefunden. Der Zauber wird '
+      + 'als reiner Beschreibungstext angelegt - bei vielen Zaubern richtig so, aber '
+      + 'bitte nachsehen.');
+  }
+
+  if (spell.attack && !spell.damage.length) {
+    add('error', 'Angriff ohne Schaden',
+      'Der Zauber verlangt einen Angriffswurf, nennt aber keinen Schaden.');
+  }
+
+  if (spell.level !== null && spell.level > 9) {
+    add('error', 'Grad über 9', `Grad ${spell.level} gibt es nicht.`);
+  }
+
+  const order = { error: 0, warn: 1 };
+  return findings.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+};
+
+__defs["split"] = function (module, exports, require) {
+'use strict';
+
+const { parseTypeLine } = require('./header');
+const { normalise } = require('./parser');
+
+/*
+ * Cutting a page full of stat blocks into single creatures.
+ *
+ * The obvious separator, a blank line, is useless here: stat blocks are full
+ * of them. What reliably marks a new creature is the line right under its
+ * name - "Large celestial, lawful good" - because that line appears exactly
+ * once per block and nowhere else. The same function the parser uses to read
+ * it decides here where one creature ends and the next begins, so the two can
+ * never drift apart.
+ *
+ * An explicit separator wins when there is one. Someone who writes "---"
+ * between two creatures has said where the cut goes, and guessing against
+ * that would be rude.
+ */
+
+/** A line of three or more dashes, on its own: an explicit cut. */
+const SEPARATOR = /^\s*-{3,}\s*$/;
+
+/** True when this line is the "Large celestial, lawful good" of a stat block. */
+function isTypeLine(line) {
+  return parseTypeLine(line.trim(), {});
+}
+
+/**
+ * Finds the line each creature starts on.
+ *
+ * A creature starts at its name, which is the non-empty line directly above
+ * the type line. A block whose type line is the very first line has no name
+ * above it and starts there.
+ */
+function startsOf(lines) {
+  const starts = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!isTypeLine(lines[i])) continue;
+    let name = i - 1;
+    while (name >= 0 && !lines[name].trim()) name--;
+    const start = name >= 0 ? name : i;
+    // Two type lines in a row would otherwise cut the same creature twice.
+    if (starts.length && starts[starts.length - 1] >= start) continue;
+    starts.push(start);
+  }
+  return starts;
+}
+
+/**
+ * Splits text into one piece per creature, in the order they were written.
+ *
+ * A single stat block comes back as a list of one, so callers need no special
+ * case. Text that holds no recognisable block at all comes back whole: better
+ * to hand the parser something it may still manage than to drop it.
+ */
+function splitStatblocks(text) {
+  const lines = normalise(text).split('\n');
+
+  if (lines.some((l) => SEPARATOR.test(l))) {
+    return lines
+      .reduce((acc, line) => {
+        if (SEPARATOR.test(line)) acc.push([]);
+        else acc[acc.length - 1].push(line);
+        return acc;
+      }, [[]])
+      .map((block) => block.join('\n').trim())
+      .filter(Boolean);
+  }
+
+  const starts = startsOf(lines);
+  if (starts.length < 2) return [normalise(text).trim()].filter(Boolean);
+
+  return starts
+    .map((start, i) => lines.slice(start, starts[i + 1] ?? lines.length).join('\n').trim())
+    .filter(Boolean);
+}
+
+module.exports = { splitStatblocks };
+
+};
+
+__defs["spelltext"] = function (module, exports, require) {
+'use strict';
+
+const { damageKey } = require('./actions');
+const { parseArea } = require('./area');
+const { normalise } = require('./parser');
+const { looksGerman } = require('./header');
+const { toFeet, number, UNIT } = require('./units');
+const V = require('./vocab');
+
+const { alt, SCHOOL_WORDS, COMPONENT_WORDS, SPELL_LABELS, ACTIVATION_WORDS,
+  DURATION_WORDS, RANGE_WORDS, SHAPE_WORDS, SPELL_WORDS, WORDS } = V;
+
+/*
+ * A spell's own block, in German or English.
+ *
+ * Nothing like a stat block: a heading, a line naming level and school, four
+ * labelled lines, then prose. The mechanics - damage, saving throw, area -
+ * are buried in that prose, and the same readers the stat block parser uses
+ * find them there, because stat blocks and spell descriptions word them the
+ * same way.
+ *
+ * The field names and values are the ones dnd5e stores, read off its own
+ * compendium rather than assumed.
+ */
+
+function lookup(table) {
+  const map = {};
+  for (const [key, words] of Object.entries(table)) {
+    for (const w of words) map[w.toLowerCase()] = key;
+  }
+  return map;
+}
+const anyOf = (table) => alt(Object.values(table).reduce((a, b) => a.concat(b), []));
+
+const SCHOOL_BY_WORD = lookup(SCHOOL_WORDS);
+const ACTIVATION_BY_WORD = lookup(ACTIVATION_WORDS);
+const DURATION_BY_WORD = lookup(DURATION_WORDS);
+const RANGE_BY_WORD = lookup(RANGE_WORDS);
+const SHAPE_BY_WORD = lookup(SHAPE_WORDS);
+const COMPONENT_BY_LETTER = lookup(COMPONENT_WORDS);
+
+const ANY_SCHOOL = anyOf(SCHOOL_WORDS);
+const ANY_SHAPE = anyOf(SHAPE_WORDS);
+const ANY_ABILITY = alt(Object.values(V.ABILITY_WORDS)
+  .reduce((a, b) => a.concat(b), []).filter((w) => w.length > 3));
+const ABILITY_BY_WORD = lookup(V.ABILITY_WORDS);
+const ANY_DAMAGE = alt(Object.values(V.DAMAGE_WORDS)
+  .reduce((a, b) => a.concat(b), []));
+const ANY_SAVE_WORD = alt(V.LABELS.saves.concat(['saving throw', 'rettungswurf']));
+
+/*
+ * A spell names its damage without the average in front and without a
+ * "Hit:" before it - "takes 8d6 fire damage" - so the stat block reader,
+ * which needs one or the other, finds nothing. And a spell prints no save DC
+ * at all: the DC is the caster's, which is why dnd5e stores
+ * calculation: "spellcasting" rather than a number.
+ */
+
+/** "8d6 fire damage" / "3d8 Feuerschaden" / "1d4 + 1 force damage" */
+function parseSpellDamage(text) {
+  const parts = [];
+  const seen = new Set();
+  const re = new RegExp(
+    String.raw`(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*`
+    + `(?:\\([^)]*\\)\\s*)?(${ANY_DAMAGE})`,
+    'gi'
+  );
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const formula = m[1].replace(/\s+/g, '');
+    const type = damageKey(m[2]);
+    const key = formula + type;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parts.push({ formula, average: null, type });
+  }
+  return parts;
+}
+
+/** "must make a Dexterity saving throw" / "Rettungswurf auf Geschicklichkeit" */
+function parseSpellSave(text) {
+  const after = new RegExp(
+    `\\b(${ANY_ABILITY})\\b[^.]{0,30}?(?:${ANY_SAVE_WORD})`, 'i'
+  ).exec(text);
+  if (after) return { ability: ABILITY_BY_WORD[after[1].toLowerCase()] };
+
+  const before = new RegExp(
+    `(?:${ANY_SAVE_WORD})[^.]{0,30}?\\b(${ANY_ABILITY})\\b`, 'i'
+  ).exec(text);
+  if (before) return { ability: ABILITY_BY_WORD[before[1].toLowerCase()] };
+
+  return null;
+}
+
+/**
+ * Healing, in either order: "regains 2d8 + 2 hit points" puts the dice
+ * first, "regains a number of hit points equal to 1d8" puts them last. The
+ * sentence is found by its two halves - a word for healing and a word for
+ * hit points - and the dice are then taken from it wherever they stand.
+ */
+const HEAL_WORD = /\b(?:regains?|heals?|healing|heilt|geheilt|erh\u00e4lt|erhaelt|stellt)\b/i;
+const HP_WORD = /\b(?:hit\s*points|trefferpunkte|lebenspunkte)\b/i;
+
+function parseHealing(text) {
+  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    if (!HEAL_WORD.test(sentence) || !HP_WORD.test(sentence)) continue;
+    const dice = /(\d+d\d+(?:\s*[+-]\s*\d+)?)/.exec(sentence);
+    if (dice) return { formula: dice[1].replace(/\s+/g, '') };
+    // A flat number of hit points, e.g. "regains 10 hit points".
+    const flat = new RegExp(
+      String.raw`(\d+)\s*(?:hit\s*points|trefferpunkte|lebenspunkte)`, 'i'
+    ).exec(sentence);
+    if (flat) return { formula: flat[1] };
+  }
+  return null;
+}
+
+const NUM = '\\d+(?:[.,]\\d+)?';
+
+/**
+ * An area as German writes it: "eine Kugel mit 6 Metern Radius", "ein 9 m
+ * langer Kegel", "ein Würfel mit 3 m Kantenlänge".
+ *
+ * The number and the shape word can stand on either side of each other, so
+ * the shape is found first and the nearest measurement around it is taken.
+ * Where two shape words meet - "Kugel ... Radius" - the specific one wins,
+ * because "radius" in Foundry means an emanation around the caster while
+ * "sphere" means a ball placed at a point.
+ */
+function parseAreaGerman(text, metric) {
+  const re = new RegExp(`\\b(${ANY_SHAPE})\\b`, 'gi');
+  let best = null;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const type = SHAPE_BY_WORD[m[1].toLowerCase()];
+    const around = text.slice(Math.max(0, m.index - 40), m.index + m[1].length + 40);
+    const size = new RegExp(`(${NUM})\\s*(?:${UNIT})`, 'i').exec(around);
+    if (!size) continue;
+    const found = { type, size: toFeet(size[1], size[2], metric) };
+    if (!best || best.type === 'radius') best = found;
+  }
+  return best;
+}
+
+function emptySpell() {
+  return {
+    name: '',
+    level: null,
+    school: '',
+    ritual: false,
+    concentration: false,
+    activation: { type: '', value: null, condition: '' },
+    range: { value: null, units: '', special: '' },
+    components: { vocal: false, somatic: false, material: false, materials: '' },
+    duration: { value: null, units: '' },
+    area: null,
+    save: null,
+    attack: null,
+    damage: [],
+    healing: null,
+    onSave: null,
+    description: '',
+    higherLevels: '',
+    metric: false,
+    unparsed: [],
+  };
+}
+
+/**
+ * "3rd-level evocation" / "Evocation cantrip" / "Hervorrufung des 3. Grades"
+ *
+ * The line is searched rather than matched: every edition and both languages
+ * put the level and the school in a different order, but there is only ever
+ * one school word and one number, so finding each on its own is safer than
+ * trying to spell out the shapes.
+ */
+function parseSchoolLine(line, out) {
+  const school = new RegExp(`\\b(${ANY_SCHOOL})\\b`, 'i').exec(line);
+  if (!school) return false;
+  out.school = SCHOOL_BY_WORD[school[1].toLowerCase()];
+
+  if (new RegExp(`\\b(?:${alt(SPELL_WORDS.cantrip)})\\b`, 'i').test(line)) {
+    out.level = 0;
+  } else {
+    const lvl = /\b(\d+)\s*(?:st|nd|rd|th|\.)?\b/i.exec(line);
+    out.level = lvl ? Number(lvl[1]) : null;
+  }
+
+  if (/\britual\b/i.test(line)) out.ritual = true;
+  return true;
+}
+
+/** "1 action" / "1 Bonusaktion" / "10 minutes" / "1 Reaktion, die ..." */
+function parseActivation(text, out) {
+  const m = new RegExp(`^(${NUM})?\\s*(${anyOf(ACTIVATION_WORDS)})\\b(.*)$`, 'i')
+    .exec(text.trim());
+  if (!m) { out.activation.condition = text.trim(); return; }
+  out.activation.type = ACTIVATION_BY_WORD[m[2].toLowerCase()];
+  out.activation.value = m[1] ? number(m[1]) : 1;
+  const rest = (m[3] || '').replace(/^\s*[,;]\s*/, '').trim();
+  if (rest) out.activation.condition = rest;
+}
+
+/** "150 feet" / "45 Meter" / "Self (20-foot radius)" / "Touch" */
+function parseSpellRange(text, out, metric) {
+  const raw = text.trim();
+
+  // An area given beside the range: "Self (20-foot radius)".
+  const area = new RegExp(
+    `\\((${NUM})[\\s-]*(?:${UNIT})?[\\s-]*(${ANY_SHAPE})\\)`, 'i'
+  ).exec(raw);
+  if (area) {
+    out.area = {
+      type: SHAPE_BY_WORD[area[2].toLowerCase()],
+      size: toFeet(area[1], null, metric),
+    };
+  }
+
+  const word = new RegExp(`^(${anyOf(RANGE_WORDS)})\\b`, 'i').exec(raw);
+  if (word) { out.range.units = RANGE_BY_WORD[word[1].toLowerCase()]; return; }
+
+  const distance = new RegExp(`^(${NUM})\\s*(${UNIT})?`, 'i').exec(raw);
+  if (distance) {
+    out.range.units = 'ft';
+    out.range.value = toFeet(distance[1], distance[2], metric);
+    return;
+  }
+  out.range.units = 'spec';
+  out.range.special = raw;
+}
+
+/** "V, S, M (a tiny ball of bat guano and sulfur)" / "V, G, M (...)" */
+function parseComponents(text, out) {
+  const materials = /\(([^)]*)\)/.exec(text);
+  if (materials) out.components.materials = materials[1].trim();
+
+  const letters = text.replace(/\([^)]*\)/g, '');
+  for (const part of letters.split(/[,;\s]+/)) {
+    const key = COMPONENT_BY_LETTER[part.trim().toLowerCase()];
+    if (key) out.components[key] = true;
+  }
+}
+
+/** "Instantaneous" / "Concentration, up to 1 minute" / "1 Stunde" */
+function parseDuration(text, out) {
+  const raw = text.trim();
+  if (new RegExp(`\\b(?:${alt(SPELL_WORDS.concentration)})\\b`, 'i').test(raw)) {
+    out.concentration = true;
+  }
+
+  const unit = new RegExp(`(?:(${NUM})\\s*)?\\b(${anyOf(DURATION_WORDS)})\\b`, 'i').exec(raw);
+  if (!unit) { out.duration.units = 'spec'; return; }
+  out.duration.units = DURATION_BY_WORD[unit[2].toLowerCase()];
+  if (unit[1]) out.duration.value = number(unit[1]);
+}
+
+/** A labelled line, with or without its colon. */
+function labelled(words, line) {
+  const m = new RegExp(`^(?:${alt(words)})\\s*:?\\s*(.+)$`, 'i').exec(line);
+  return m ? m[1] : null;
+}
+
+/**
+ * Reads a spell written out as text and returns what Foundry needs.
+ *
+ * The description is kept whole: a spell is mostly its wording, and no parser
+ * should decide which sentence of it matters.
+ */
+function parseSpell(text) {
+  const out = emptySpell();
+  const lines = normalise(text).split('\n');
+  const metric = looksGerman(text) || /\bmeter|\bmetern\b/i.test(text);
+  out.metric = metric;
+
+  let i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  if (i < lines.length) { out.name = lines[i].trim(); i++; }
+
+  const body = [];
+  let headerDone = false;
+
+  for (; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) { if (headerDone) body.push(''); continue; }
+
+    if (!headerDone && !out.school && parseSchoolLine(line, out)) continue;
+
+    const time = labelled(SPELL_LABELS.castingTime, line);
+    if (time !== null) { parseActivation(time, out); continue; }
+
+    const range = labelled(SPELL_LABELS.range, line);
+    if (range !== null) { parseSpellRange(range, out, metric); continue; }
+
+    const comp = labelled(SPELL_LABELS.components, line);
+    if (comp !== null) { parseComponents(comp, out); continue; }
+
+    const dur = labelled(SPELL_LABELS.duration, line);
+    if (dur !== null) { parseDuration(dur, out); continue; }
+
+    const classes = labelled(SPELL_LABELS.classes, line);
+    if (classes !== null) continue;
+
+    headerDone = true;
+    body.push(line);
+  }
+
+  const prose = body.join('\n').trim();
+
+  // "At Higher Levels" is its own paragraph and belongs in its own field.
+  const higher = new RegExp(
+    `^(?:${alt(SPELL_WORDS.higherLevels)})\\b[.:]?\\s*`, 'im'
+  );
+  const split = prose.split(higher);
+  out.description = split[0].trim();
+  if (split.length > 1) out.higherLevels = split.slice(1).join(' ').trim();
+
+  /*
+   * The mechanics live in the prose. Stat blocks and spell descriptions word
+   * them the same way, so the readers the stat block parser already has find
+   * them here too.
+   */
+  const flat = out.description.replace(/\n/g, ' ');
+  out.save = parseSpellSave(flat);
+  out.damage = parseSpellDamage(flat);
+  out.healing = parseHealing(flat);
+  if (!out.area) {
+    const area = parseArea(flat);
+    if (area) out.area = { type: area.shape, size: area.size };
+    else out.area = parseAreaGerman(flat, metric);
+  }
+
+  const attack = /\b(melee|ranged)\s+spell\s+attack\b|\b(nahkampf|fernkampf)[-\s]*zauberangriff\b/i
+    .exec(flat);
+  if (attack) {
+    const word = (attack[1] || attack[2]).toLowerCase();
+    out.attack = { kind: /ranged|fernkampf/.test(word) ? 'ranged' : 'melee' };
+  }
+
+  if (out.save) {
+    out.onSave = /\bhalf\b|hälfte|haelfte|halben/i.test(flat) ? 'half' : 'none';
+  }
+
+  if (!out.name) out.unparsed.push('Kein Name erkannt');
+  if (out.level === null) out.unparsed.push('Kein Grad erkannt');
+  if (!out.school) out.unparsed.push('Keine Schule erkannt');
+
+  return out;
+}
+
+module.exports = { parseSpell, emptySpell, parseSpellDamage, parseSpellSave };
+
+};
+
+__defs["spellitem"] = function (module, exports, require) {
+'use strict';
+
+const { randomId, damagePart } = require('./foundry');
+const { activityBase, wrapItem, html } = require('./items');
+
+/*
+ * A spell item for dnd5e, built from what parseSpell read.
+ *
+ * The shape is the one the system's own compendium uses, read off Fireball,
+ * Fire Bolt, Magic Missile, Cure Wounds and Bless rather than assumed. Two
+ * details are easy to get wrong and were checked:
+ *
+ * - The area belongs on the item, not on the activity. Fireball keeps its
+ *   20-foot sphere in system.target.template; the activity's own template is
+ *   left empty.
+ * - A spell stores no save DC. The DC is the caster's, so dnd5e writes
+ *   calculation: "spellcasting" and leaves the formula blank. Writing a number
+ *   there would freeze the DC of whoever happened to print the stat block.
+ */
+
+const SPELL_IMG = 'systems/dnd5e/icons/svg/items/spell.svg';
+
+/** The property list dnd5e keeps, assembled from what the block printed. */
+function propertiesOf(spell) {
+  const out = [];
+  if (spell.components.vocal) out.push('vocal');
+  if (spell.components.somatic) out.push('somatic');
+  if (spell.components.material) out.push('material');
+  if (spell.concentration) out.push('concentration');
+  if (spell.ritual) out.push('ritual');
+  return out;
+}
+
+/** Where the spell reaches, in the two fields dnd5e splits it across. */
+function rangeOf(spell) {
+  const range = { units: spell.range.units || 'self', special: spell.range.special || '' };
+  if (spell.range.value !== null) range.value = String(spell.range.value);
+  return range;
+}
+
+/** The target: an area if the spell shapes one, otherwise a creature count. */
+function targetOf(spell) {
+  const template = { contiguous: false, stationary: false, units: 'ft' };
+  const affects = { choice: false };
+
+  if (spell.area) {
+    template.type = spell.area.type;
+    template.size = String(spell.area.size);
+  } else if (spell.attack || spell.healing) {
+    affects.type = 'creature';
+    affects.count = '1';
+    affects.special = '';
+  }
+  return { template, affects };
+}
+
+function damageParts(spell) {
+  return spell.damage.map(damagePart).filter(Boolean);
+}
+
+/**
+ * The one activity a spell gets, chosen by what the spell actually does.
+ *
+ * Order matters: a spell that both rolls to hit and deals damage is an attack,
+ * not a damage activity, and one that calls for a save is a save activity even
+ * when it also names dice.
+ */
+function activityFor(spell) {
+  const base = activityBase(randomId(), spell.activation.type || 'action');
+  base.activation.value = spell.activation.value || 1;
+  if (spell.activation.condition) base.activation.condition = spell.activation.condition;
+  base.duration.concentration = spell.concentration;
+
+  const parts = damageParts(spell);
+
+  if (spell.attack) {
+    base.type = 'attack';
+    base.attack = {
+      ability: '',
+      bonus: '',
+      critical: { threshold: null },
+      flat: false,
+      type: { value: spell.attack.kind, classification: 'spell' },
+    };
+    base.damage = { critical: { bonus: '' }, includeBase: true, parts };
+    return base;
+  }
+
+  if (spell.save) {
+    base.type = 'save';
+    base.save = {
+      ability: [spell.save.ability],
+      dc: { calculation: 'spellcasting', formula: '' },
+    };
+    base.damage = { onSave: spell.onSave || 'none', parts };
+    return base;
+  }
+
+  if (spell.healing) {
+    base.type = 'heal';
+    const part = damagePart({ formula: spell.healing.formula, type: 'healing' });
+    base.healing = Object.assign(
+      { number: 1, denomination: 8, types: ['healing'], custom: { enabled: false },
+        scaling: { mode: 'whole', number: 1 } },
+      part || {}
+    );
+    base.healing.types = ['healing'];
+    return base;
+  }
+
+  if (parts.length) {
+    base.type = 'damage';
+    base.damage = { critical: { allow: false }, parts };
+    return base;
+  }
+
+  base.type = 'utility';
+  return base;
+}
+
+/** The description, with the higher-level paragraph kept as its own block. */
+function descriptionHtml(spell) {
+  let text = html(spell.description);
+  if (spell.higherLevels) {
+    text += '<p><strong>Auf höheren Graden.</strong> '
+      + html(spell.higherLevels).replace(/^<p>|<\/p>$/g, '') + '</p>';
+  }
+  return text;
+}
+
+function buildSpell(spell) {
+  const activity = activityFor(spell);
+  const system = {
+    description: { value: descriptionHtml(spell), chat: '' },
+    level: spell.level === null ? 1 : spell.level,
+    school: spell.school || '',
+    properties: propertiesOf(spell),
+    materials: {
+      value: spell.components.materials || '',
+      consumed: false,
+      cost: 0,
+      supply: 0,
+    },
+    preparation: { mode: 'prepared', prepared: false },
+    activation: {
+      type: spell.activation.type || 'action',
+      value: spell.activation.value || 1,
+      condition: spell.activation.condition || '',
+    },
+    duration: {
+      value: spell.duration.value === null ? '' : String(spell.duration.value),
+      units: spell.duration.units || 'inst',
+    },
+    range: rangeOf(spell),
+    target: targetOf(spell),
+    activities: { [activity._id]: activity },
+    identifier: '',
+    sourceClass: '',
+    method: 'spell',
+  };
+  return wrapItem(spell.name || 'Unbenannter Zauber', 'spell', system, SPELL_IMG);
+}
+
+module.exports = { buildSpell };
+
+};
+
+__defs["spellsplit"] = function (module, exports, require) {
+'use strict';
+
+const { normalise } = require('./parser');
+const { alt, SCHOOL_WORDS, SPELL_LABELS, SPELL_WORDS } = require('./vocab');
+
+/*
+ * Telling spells from stat blocks, and one spell from the next.
+ *
+ * The same trick the stat block splitter uses: find the one line that appears
+ * exactly once per block. For a stat block that is the type line ("Large
+ * celestial, lawful good"); for a spell it is the line naming its level and
+ * school ("3rd-level evocation"). The heading sits on the line above.
+ */
+
+const SEPARATOR = /^\s*-{3,}\s*$/;
+
+const ANY_SCHOOL = alt(Object.values(SCHOOL_WORDS).reduce((a, b) => a.concat(b), []));
+const ANY_CANTRIP = alt(SPELL_WORDS.cantrip);
+
+/**
+ * True for a line that names a spell's level and school, and nothing else.
+ *
+ * Short on purpose: prose mentioning evocation in passing runs long, while
+ * this line is four or five words. Without the length limit, "a wizard versed
+ * in evocation hurls..." would start a new spell in the middle of a paragraph.
+ */
+function isSchoolLine(line) {
+  const text = line.trim().replace(/\s*\(ritual\)\s*$/i, '');
+  if (!text || text.split(/\s+/).length > 6) return false;
+  if (!new RegExp(`\\b(?:${ANY_SCHOOL})\\b`, 'i').test(text)) return false;
+  return new RegExp(`\\d|\\b(?:${ANY_CANTRIP})\\b`, 'i').test(text);
+}
+
+/** The labelled lines only a spell has: "Casting Time", "Components". */
+const SPELL_MARKERS = new RegExp(
+  '(?:^|\\n)\\s*(?:' + alt(SPELL_LABELS.castingTime.concat(SPELL_LABELS.components))
+  + ')\\s*:', 'i'
+);
+
+/**
+ * True when this text is spells rather than stat blocks.
+ *
+ * A stat block never carries a casting time line, and a spell never carries an
+ * armour class, so either marker on its own decides it. Both together mean a
+ * creature whose description quotes a spell: that is a stat block.
+ */
+function looksLikeSpell(text) {
+  const spell = SPELL_MARKERS.test(text) || isSchoolLine(text.split('\n')[1] || '');
+  if (!spell) return false;
+  const creature = /(?:^|\n)\s*(?:armor\s*class|armour\s*class|rüstungsklasse|ruestungsklasse|ac)\s*:?\s*\d/i;
+  return !creature.test(text);
+}
+
+function startsOf(lines) {
+  const starts = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!isSchoolLine(lines[i])) continue;
+    let name = i - 1;
+    while (name >= 0 && !lines[name].trim()) name--;
+    const start = name >= 0 ? name : i;
+    if (starts.length && starts[starts.length - 1] >= start) continue;
+    starts.push(start);
+  }
+  return starts;
+}
+
+/** Cuts a text into one piece per spell. A single spell comes back alone. */
+function splitSpells(text) {
+  const lines = normalise(text).split('\n');
+
+  if (lines.some((l) => SEPARATOR.test(l))) {
+    return lines
+      .reduce((acc, line) => {
+        if (SEPARATOR.test(line)) acc.push([]);
+        else acc[acc.length - 1].push(line);
+        return acc;
+      }, [[]])
+      .map((block) => block.join('\n').trim())
+      .filter(Boolean);
+  }
+
+  const starts = startsOf(lines);
+  if (starts.length < 2) return [text.trim()].filter(Boolean);
+
+  return starts
+    .map((start, i) => lines.slice(start, starts[i + 1] ?? lines.length).join('\n').trim())
+    .filter(Boolean);
+}
+
+module.exports = { splitSpells, looksLikeSpell, isSchoolLine };
+
+};
+
+__defs["convert"] = function (module, exports, require) {
+'use strict';
+
+const { parseStatblock } = require('./parser');
+const { buildActor } = require('./actor');
+const { buildItems } = require('./items');
+const { checkStatblock, checkSpell } = require('./checks');
+const { splitStatblocks } = require('./split');
+const { parseSpell } = require('./spelltext');
+const { buildSpell } = require('./spellitem');
+const { splitSpells, looksLikeSpell } = require('./spellsplit');
+
+/** One creature, from text to a Foundry actor. */
+function convert(text) {
+  const sb = parseStatblock(text);
+  const items = buildItems(sb);
+  return {
+    kind: 'statblock',
+    actor: buildActor(sb, items),
+    statblock: sb,
+    findings: checkStatblock(sb),
+  };
+}
+
+/** One spell, from text to a Foundry item. */
+function convertSpell(text) {
+  const spell = parseSpell(text);
+  return {
+    kind: 'spell',
+    item: buildSpell(spell),
+    spell,
+    findings: checkSpell(spell),
+  };
+}
+
+/**
+ * Everything in a text, whether it holds creatures or spells.
+ *
+ * Which of the two it is is decided once for the whole text, not per block: a
+ * text is a page from a book or a file of homebrew, and those do not mix the
+ * two. Deciding per block would let one stat block whose trait quotes a spell
+ * come out as a spell.
+ */
+function convertAll(text) {
+  if (looksLikeSpell(text)) return splitSpells(text).map(convertSpell);
+  return splitStatblocks(text).map(convert);
+}
+
+module.exports = { convert, convertSpell, convertAll, parseStatblock, parseSpell };
+
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var convertAll = require('./convert').convertAll;
+
+  var input = document.getElementById('input');
+  var output = document.getElementById('output');
+  // Everything the last run produced, and which creature is on screen.
+  var results = [];
+  var selected = 0;
+
+  var DEMO = [
+    'Goblin Boss',
+    'Small humanoid (goblinoid), neutral evil',
+    'Armor Class 17 (chain shirt, shield)',
+    'Hit Points 21 (6d6)',
+    'Speed 30 ft.',
+    'STR DEX CON INT WIS CHA',
+    '10 (+0) 14 (+2) 10 (+0) 10 (+0) 8 (-1) 10 (+0)',
+    'Skills Stealth +6',
+    'Senses darkvision 60 ft., passive Perception 9',
+    'Languages Common, Goblin',
+    'Challenge 1 (200 XP)',
+    'Nimble Escape. The goblin can take the Disengage or Hide action as a bonus action on each of its turns.',
+    'Actions',
+    'Multiattack. The goblin makes two attacks with its scimitar. The second attack has disadvantage.',
+    'Scimitar. Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) slashing damage.',
+    'Javelin. Melee or Ranged Weapon Attack: +4 to hit, reach 5 ft. or range 30/120 ft., one target. Hit: 5 (1d6 + 2) piercing damage.',
+    'Reactions',
+    'Redirect Attack. When a creature the goblin can see targets it with an attack, the goblin chooses another goblin within 5 feet of it. The two goblins swap places, and the chosen goblin becomes the target instead.'
+  ].join('\n');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function crLabel(cr) {
+    if (cr === null || cr === undefined) return '?';
+    if (cr === 0.125) return '1/8';
+    if (cr === 0.25) return '1/4';
+    if (cr === 0.5) return '1/2';
+    return String(cr);
+  }
+
+  function signed(n) { return (n >= 0 ? '+' : '') + n; }
+
+  var SKILL_LABEL = {
+    acr: 'Akrobatik', ani: 'Umgang mit Tieren', arc: 'Arkane Kunde',
+    ath: 'Athletik', dec: 'Täuschen', his: 'Geschichte', ins: 'Motiv erkennen',
+    itm: 'Einschüchtern', inv: 'Nachforschen', med: 'Heilkunde', nat: 'Naturkunde',
+    prc: 'Wahrnehmung', prf: 'Auftreten', per: 'Überzeugen', rel: 'Religion',
+    slt: 'Fingerfertigkeit', ste: 'Heimlichkeit', sur: 'Überlebenskunst'
+  };
+
+  var SENSE_LABEL = {
+    darkvision: 'Dunkelsicht', blindsight: 'Blindsicht',
+    tremorsense: 'Erschütterungssinn', truesight: 'Wahrer Blick'
+  };
+
+  var MOVE_LABEL = {
+    walk: 'Gehen', fly: 'Fliegen', swim: 'Schwimmen',
+    climb: 'Klettern', burrow: 'Graben'
+  };
+
+  var SIZE_LABEL = {
+    tiny: 'Winzig', sm: 'Klein', med: 'Mittelgroß',
+    lg: 'Groß', huge: 'Riesig', grg: 'Gigantisch'
+  };
+
+  /** Lines worth checking before the import, left out when empty. */
+  function detailRows(sb) {
+    var rows = [];
+    var saves = Object.keys(sb.saves);
+    if (saves.length) {
+      rows.push(['Rettungswürfe', saves.map(function (k) {
+        return k.toUpperCase() + ' ' + signed(sb.saves[k]);
+      }).join(', ')]);
+    }
+    var skills = Object.keys(sb.skills);
+    if (skills.length) {
+      rows.push(['Fertigkeiten', skills.map(function (k) {
+        return (SKILL_LABEL[k] || k) + ' ' + signed(sb.skills[k]);
+      }).join(', ')]);
+    }
+    var senses = [];
+    ['darkvision', 'blindsight', 'tremorsense', 'truesight'].forEach(function (k) {
+      if (sb.senses[k]) senses.push((SENSE_LABEL[k] || k) + ' ' + sb.senses[k] + ' ft');
+    });
+    if (senses.length) rows.push(['Sinne', senses.join(', ')]);
+    if (sb.languages.value.length || sb.languages.custom) {
+      rows.push(['Sprachen', sb.languages.value.concat(
+        sb.languages.custom ? [sb.languages.custom] : []).join(', ')]);
+    }
+    var speeds = [];
+    ['walk', 'fly', 'swim', 'climb', 'burrow'].forEach(function (k) {
+      if (sb.speed[k]) speeds.push((MOVE_LABEL[k] || k) + ' ' + sb.speed[k] + ' ft');
+    });
+    if (speeds.length) rows.push(['Bewegung', speeds.join(', ')]);
+    if (!rows.length) return '';
+    return '<div class="group"><h3>Weitere Werte</h3><ul class="entries">'
+      + rows.map(function (r) {
+        return '<li><span class="label">' + r[0] + '</span>'
+          + '<span class="num">' + esc(r[1]) + '</span></li>';
+      }).join('') + '</ul></div>';
+  }
+
+  /** One line per stat block entry, with its attack or save shown beside it. */
+  function entryList(entries) {
+    return entries.map(function (e) {
+      var detail = '';
+      if (e.attack) {
+        var dmg = e.attack.damage.map(function (d) { return d.formula; }).join(' + ');
+        detail = signed(e.attack.toHit) + (dmg ? '  ·  ' + dmg : '');
+      } else if (e.save) {
+        detail = 'RW ' + e.save.dc + ' ' + e.save.ability.toUpperCase();
+      } else if (e.uses) {
+        detail = e.uses.type === 'recharge'
+          ? 'Aufladen ' + e.uses.min + '-' + e.uses.max
+          : e.uses.count + '/' + e.uses.period;
+      }
+      return '<li><span class="label">' + esc(e.name) + '</span>'
+        + '<span class="num">' + esc(detail) + '</span></li>';
+    }).join('');
+  }
+
+  /** The spell list, grouped the way the stat block prints it. */
+  function spellBlocks(sb) {
+    if (!sb.spellcasting.length) return '';
+    var out = '';
+    sb.spellcasting.forEach(function (sc) {
+      var head = sc.innate ? 'Angeborenes Zaubern' : 'Zauberwirken';
+      var bits = [];
+      if (sc.ability) bits.push(sc.ability.toUpperCase());
+      if (sc.dc !== null) bits.push('SG ' + sc.dc);
+      if (sc.attack !== null) bits.push('Angriff ' + signed(sc.attack));
+      if (sc.casterLevel) bits.push('Grad ' + sc.casterLevel);
+
+      out += '<div class="group"><h3>' + head
+        + (bits.length ? ' — ' + esc(bits.join(' · ')) : '') + '</h3>'
+        + '<ul class="entries">'
+        + sc.groups.map(function (g) {
+          var label = g.mode === 'prepared'
+            ? (g.level === 0 ? 'Zaubertricks' : g.level + '. Grad')
+            : g.mode === 'atwill' ? 'Nach Belieben'
+              : g.perDay + '/Tag' + (g.each ? ' je' : '');
+          var count = g.slots !== null ? g.slots + ' Plätze' : g.spells.length + ' Zauber';
+          return '<li><span class="label">' + esc(label) + '</span>'
+            + '<span class="num">' + esc(count) + '</span></li>'
+            + '<li style="background:none;border:none;padding:2px 9px 7px;'
+            + 'display:block;font-size:13px;color:var(--dim)">'
+            + esc(g.spells.map(function (s) {
+              return s.name + (s.note ? ' (' + s.note + ')' : '');
+            }).join(', ')) + '</li>';
+        }).join('') + '</ul></div>';
+    });
+    return out;
+  }
+
+  function group(title, entries) {
+    if (!entries || !entries.length) return '';
+    return '<div class="group"><h3>' + title + '</h3>'
+      + '<ul class="entries">' + entryList(entries) + '</ul></div>';
+  }
+
+  /** The checks, errors first, each with its explanation. */
+  function findingBlock(findings, level) {
+    var mine = findings.filter(function (f) { return f.level === level; });
+    if (!mine.length) return '';
+    var head = level === 'error'
+      ? mine.length + ' Befund(e), die so nicht nach Foundry sollten'
+      : mine.length + ' Befund(e) zum Nachsehen';
+    return '<div class="note ' + (level === 'error' ? 'bad' : 'warn') + '">'
+      + '<b>' + head + '</b><ul style="list-style:none;padding:0;margin:6px 0 0">'
+      + mine.map(function (f) {
+        return '<li style="font:inherit;margin:0 0 7px">'
+          + '<b style="display:inline;margin:0">' + esc(f.title) + '</b><br>'
+          + '<span style="opacity:.82">' + esc(f.detail) + '</span></li>';
+      }).join('') + '</ul></div>';
+  }
+
+  function creatureHtml(sb, actor, findings) {
+    var html = '';
+
+    if (sb.unparsed.length) {
+      html += '<div class="note warn"><b>' + sb.unparsed.length
+        + ' Zeile(n) nicht zugeordnet</b>'
+        + 'Diese landen in keinem Feld. Meist ein Tippfehler oder ein Format, '
+        + 'das der Parser noch nicht kennt.<ul>'
+        + sb.unparsed.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('')
+        + '</ul></div>';
+    } else if (!findings.length) {
+      html += '<div class="note ok"><b>Vollständig erkannt</b>'
+        + 'Jede Zeile wurde einem Feld zugeordnet, und die Prüfungen sind '
+        + 'still geblieben.</div>';
+    }
+
+    html += findingBlock(findings, 'error');
+    html += findingBlock(findings, 'warn');
+
+    html += '<div class="name">' + esc(sb.name) + '</div>';
+    html += '<div class="meta">'
+      + esc([SIZE_LABEL[sb.size] || sb.size, sb.type,
+        sb.subtype ? '(' + sb.subtype + ')' : '',
+        sb.alignment ? '· ' + sb.alignment : '']
+        .filter(Boolean).join(' ')) + '</div>';
+
+    html += '<div class="stats">'
+      + '<div class="stat"><b>' + (sb.ac.value === null ? '?' : sb.ac.value) + '</b><span>RK</span></div>'
+      + '<div class="stat"><b>' + (sb.hp.average === null ? '?' : sb.hp.average) + '</b><span>TP</span></div>'
+      + '<div class="stat"><b>' + crLabel(sb.cr) + '</b><span>HG</span></div>'
+      + '<div class="stat"><b>' + signed(sb.pb) + '</b><span>ÜB</span></div>'
+      + '<div class="stat"><b>' + actor.items.length + '</b><span>Items</span></div>'
+      + '</div>';
+
+    html += '<div class="stats">'
+      + ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(function (k) {
+        var a = sb.abilities[k];
+        return '<div class="stat"><b>' + (a ? a.score : '—') + '</b><span>'
+          + k.toUpperCase() + ' ' + (a ? signed(a.mod) : '') + '</span></div>';
+      }).join('') + '</div>';
+
+    html += spellBlocks(sb);
+    html += detailRows(sb);
+    html += group('Eigenschaften', sb.traits);
+    html += group('Aktionen', sb.actions);
+    html += group('Bonusaktionen', sb.bonusActions);
+    html += group('Reaktionen', sb.reactions);
+    html += group('Legendäre Aktionen', sb.legendaryActions);
+    html += group('Hort-Aktionen', sb.lairActions);
+
+    html += '<div class="row">'
+      + '<button class="primary" id="download">JSON herunterladen</button>'
+      + '<button id="copy">In die Zwischenablage</button></div>'
+      + '<div class="row hint">In Foundry: Rechtsklick im Actors-Reiter → Import Data</div>';
+
+    return html;
+  }
+
+  var SCHOOL_NAMES = {
+    abj: 'Bannmagie', con: 'Beschwörung', div: 'Erkenntnismagie',
+    enc: 'Verzauberung', evo: 'Hervorrufung', ill: 'Illusion',
+    nec: 'Nekromantie', trs: 'Verwandlung'
+  };
+
+  var ACTIVATION_NAMES = { action: 'Aktion', bonus: 'Bonusaktion',
+    reaction: 'Reaktion', minute: 'Minute(n)', hour: 'Stunde(n)', day: 'Tag(e)' };
+
+  var DURATION_NAMES = { inst: 'Augenblicklich', round: 'Runde(n)',
+    turn: 'Zug/Züge', minute: 'Minute(n)', hour: 'Stunde(n)', day: 'Tag(e)',
+    month: 'Monat(e)', year: 'Jahr(e)', perm: 'Dauerhaft', disp: 'Bis gebannt',
+    spec: 'Speziell' };
+
+  function levelLabel(level) {
+    if (level === 0) return 'Zaubertrick';
+    if (level === null) return 'Grad ?';
+    return level + '. Grad';
+  }
+
+  function rangeLabel(range) {
+    if (range.units === 'self') return 'Selbst';
+    if (range.units === 'touch') return 'Berührung';
+    if (range.units === 'spec') return range.special || 'Speziell';
+    if (range.value === null) return '?';
+    return range.value + ' ft';
+  }
+
+  function durationLabel(duration) {
+    var unit = DURATION_NAMES[duration.units] || duration.units || '?';
+    if (duration.value === null) return unit;
+    return duration.value + ' ' + unit;
+  }
+
+  /** The panel for one spell: the header lines, then what it does. */
+  function spellHtml(sp, item, findings) {
+    var html = '';
+
+    if (sp.unparsed.length) {
+      html += '<div class="note bad"><b>Nicht erkannt</b><ul>'
+        + sp.unparsed.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('')
+        + '</ul></div>';
+    }
+
+    html += findingBlock(findings, 'error') + findingBlock(findings, 'warn');
+
+    if (!sp.unparsed.length && !findings.length) {
+      html += '<div class="note ok"><b>Vollständig erkannt</b>'
+        + 'Alle Kopfzeilen gelesen, keine Widersprüche gefunden.</div>';
+    }
+
+    html += '<div class="name">' + esc(sp.name) + '</div>'
+      + '<div class="meta">' + levelLabel(sp.level) + ' · '
+      + (SCHOOL_NAMES[sp.school] || sp.school || '?') + '</div>';
+
+    var komp = [];
+    if (sp.components.vocal) komp.push('V');
+    if (sp.components.somatic) komp.push('G');
+    if (sp.components.material) komp.push('M');
+
+    var rows = [
+      ['Zeitaufwand', (sp.activation.value || 1) + ' '
+        + (ACTIVATION_NAMES[sp.activation.type] || sp.activation.type || '?')],
+      ['Reichweite', rangeLabel(sp.range)],
+      ['Wirkungsdauer', durationLabel(sp.duration)],
+      ['Komponenten', komp.join(', ') || '–']
+    ];
+    if (sp.concentration) rows.push(['Konzentration', 'ja']);
+    if (sp.ritual) rows.push(['Ritual', 'ja']);
+    if (sp.area) rows.push(['Fläche', sp.area.size + ' ft ' + sp.area.type]);
+
+    html += '<ul class="entries">' + rows.map(function (r) {
+      return '<li><span class="label">' + r[0] + '</span>'
+        + '<span class="num">' + esc(String(r[1])) + '</span></li>';
+    }).join('') + '</ul>';
+
+    if (sp.components.materials) {
+      html += '<div class="hint">Material: ' + esc(sp.components.materials) + '</div>';
+    }
+
+    var wirkung = [];
+    if (sp.attack) {
+      wirkung.push((sp.attack.kind === 'ranged' ? 'Fernkampf' : 'Nahkampf')
+        + '-Zauberangriff');
+    }
+    if (sp.save) wirkung.push('Rettungswurf ' + sp.save.ability.toUpperCase()
+      + (sp.onSave === 'half' ? ' (halber Schaden bei Erfolg)' : ''));
+    if (sp.healing) wirkung.push('Heilung ' + sp.healing.formula);
+    sp.damage.forEach(function (d) {
+      wirkung.push('Schaden ' + d.formula + ' ' + d.type);
+    });
+
+    if (wirkung.length) {
+      html += '<div class="group">Wirkung</div><ul class="entries">'
+        + wirkung.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('')
+        + '</ul>';
+    } else {
+      html += '<div class="hint" style="margin-top:10px">Keine Mechanik erkannt – '
+        + 'der Zauber wird als reiner Beschreibungstext angelegt.</div>';
+    }
+
+    if (sp.higherLevels) {
+      html += '<div class="group">Auf höheren Graden</div>'
+        + '<div class="hint">' + esc(sp.higherLevels) + '</div>';
+    }
+
+    html += '<div class="row">'
+      + '<button class="primary" id="download">JSON herunterladen</button>'
+      + '<button id="copy">In die Zwischenablage</button></div>'
+      + '<div class="row hint">In Foundry: im Items-Reiter einen Zauber anlegen, '
+      + 'dann Rechtsklick → Import Data</div>';
+
+    return html;
+  }
+
+  /** One clickable row per creature, when the text held more than one. */
+  function chooserHtml() {
+    return '<div class="note" style="border-color:var(--line);background:var(--panel-2);'
+      + 'color:var(--ink)"><b>' + results.length + ' '
+      + (isSpells() ? 'Zauber' : 'Kreaturen') + ' erkannt</b>'
+      + '<div class="hint" style="margin-bottom:9px">Getrennt wurde an der '
+      + (isSpells() ? 'Zeile mit Grad und Schule' : 'Typzeile')
+      + ' oder an einer Zeile aus drei Strichen.</div>'
+      + '<ul class="entries" style="margin-bottom:10px">'
+      + results.map(function (r, i) {
+        var sb = isSpells() ? r.spell : r.statblock;
+        var errors = r.findings.filter(function (f) { return f.level === 'error'; }).length;
+        var mark = errors ? '<span style="color:var(--bad)">● ' + errors + '</span>'
+          : r.findings.length ? '<span style="color:var(--warn)">● ' + r.findings.length + '</span>'
+            : '<span style="color:var(--ok)">●</span>';
+        return '<li data-pick="' + i + '" style="cursor:pointer;'
+          + (i === selected ? 'border-color:var(--accent-dim);background:#2b2a24' : '') + '">'
+          + '<span class="label">' + esc(sb.name) + '</span>'
+          + '<span class="num">'
+          + (isSpells()
+            ? levelLabel(sb.level) + '  ·  ' + (SCHOOL_NAMES[sb.school] || '?')
+            : 'HG ' + crLabel(sb.cr) + '  ·  RK ' + (sb.ac.value === null ? '?' : sb.ac.value)
+              + '  ·  TP ' + (sb.hp.average === null ? '?' : sb.hp.average))
+          + '  ' + mark + '</span></li>';
+      }).join('') + '</ul>'
+      + '<button id="downloadAll">Alle ' + results.length + ' herunterladen</button></div>';
+  }
+
+  /** Draws the result panel and hangs the buttons on it. */
+  /** True when this text held spells rather than creatures. */
+  function isSpells() {
+    return results.length > 0 && results[0].kind === 'spell';
+  }
+
+  /** The document that goes into the file: an actor or a spell item. */
+  function docOf(i) {
+    return isSpells() ? results[i].item : results[i].actor;
+  }
+
+  function show() {
+    var r = results[selected];
+    output.innerHTML = (results.length > 1 ? chooserHtml() : '')
+      + (isSpells()
+        ? spellHtml(r.spell, r.item, r.findings)
+        : creatureHtml(r.statblock, r.actor, r.findings));
+
+    document.getElementById('download').addEventListener('click', function () {
+      downloadOne(selected);
+    });
+    document.getElementById('copy').addEventListener('click', copy);
+
+    if (results.length > 1) {
+      document.getElementById('downloadAll').addEventListener('click', downloadAll);
+      [].forEach.call(output.querySelectorAll('[data-pick]'), function (li) {
+        li.addEventListener('click', function () {
+          selected = Number(li.getAttribute('data-pick'));
+          show();
+        });
+      });
+    }
+  }
+
+  function filename(name) {
+    var safe = String(name).replace(/[^A-Za-z0-9äöüÄÖÜß -]/g, '').trim();
+    return (safe || 'npc') + '.json';
+  }
+
+  /**
+   * Names the file, keeping creatures of the same name apart.
+   * "Mage" turns up in several books, and two downloads of that name would
+   * land on top of each other in the download folder.
+   */
+  function filenameFor(i) {
+    var nameOf = function (j) {
+      return isSpells() ? results[j].spell.name : results[j].statblock.name;
+    };
+    var name = nameOf(i);
+    var same = 0;
+    for (var k = 0; k < i; k++) {
+      if (nameOf(k) === name) same++;
+    }
+    return filename(same ? name + ' ' + (same + 1) : name);
+  }
+
+  function downloadOne(i) {
+    var blob = new Blob([JSON.stringify(docOf(i), null, 2) + '\n'],
+      { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filenameFor(i);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /*
+   * Browsers refuse a burst of downloads from one click, so they go out one
+   * every 300 ms. The browser still asks once whether it may save several
+   * files; that prompt is the browser's, not ours.
+   */
+  function downloadAll() {
+    var btn = document.getElementById('downloadAll');
+    btn.disabled = true;
+    results.forEach(function (_, i) {
+      setTimeout(function () {
+        downloadOne(i);
+        if (i === results.length - 1) {
+          btn.textContent = results.length + ' heruntergeladen';
+        }
+      }, i * 300);
+    });
+  }
+
+  function copy() {
+    var btn = document.getElementById('copy');
+    navigator.clipboard.writeText(JSON.stringify(docOf(selected), null, 2)).then(
+      function () {
+        btn.textContent = 'Kopiert';
+        setTimeout(function () { btn.textContent = 'In die Zwischenablage'; }, 1600);
+      },
+      function () { btn.textContent = 'Ging nicht'; }
+    );
+  }
+
+  function run() {
+    var text = input.value.trim();
+    if (!text) {
+      output.innerHTML = '<div class="empty">Noch nichts umgewandelt.</div>';
+      return;
+    }
+    try {
+      results = convertAll(text);
+    } catch (err) {
+      output.innerHTML = '<div class="note bad"><b>Fehler beim Umwandeln</b>'
+        + esc(err && err.message ? err.message : String(err)) + '</div>';
+      return;
+    }
+    var ersterName = results.length
+      ? (results[0].kind === 'spell' ? results[0].spell.name : results[0].statblock.name)
+      : '';
+    if (!results.length || !ersterName) {
+      output.innerHTML = '<div class="note bad"><b>Kein Name erkannt</b>'
+        + 'Die erste Zeile muss der Name des Monsters oder des Zaubers sein.</div>';
+      results = [];
+      return;
+    }
+    selected = 0;
+    show();
+  }
+
+  document.getElementById('convert').addEventListener('click', run);
+  document.getElementById('demo').addEventListener('click', function () {
+    input.value = DEMO;
+    run();
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    input.value = '';
+    results = [];
+    run();
+    input.focus();
+  });
+
+  // Ctrl+Enter converts without reaching for the mouse.
+  input.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+  });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    input.addEventListener(ev, function (e) {
+      e.preventDefault();
+      input.classList.add('drop');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    input.addEventListener(ev, function () { input.classList.remove('drop'); });
+  });
+  input.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { input.value = reader.result; run(); };
+    reader.readAsText(file);
+  });
+}());
+</script>
+</body>
+</html>

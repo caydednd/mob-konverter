@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mob-Konverter — Statblock zu Foundry</title>
+<style>
+  :root {
+    --bg: #15161a;
+    --panel: #1d1f25;
+    --panel-2: #24262e;
+    --line: #32353f;
+    --ink: #e6e3dc;
+    --dim: #9a9690;
+    --accent: #c8963e;
+    --accent-dim: #8a6a2d;
+    --ok: #6fa860;
+    --warn: #d4a03c;
+    --bad: #c4604f;
+    --mono: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 18px 24px;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 19px;
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: .2px;
+  }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--dim); font-size: 13px; }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 20px 24px 40px;
+    align-items: start;
+    max-width: 1500px;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .panel > h2 {
+    margin: 0;
+    padding: 11px 15px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--dim);
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .body { padding: 15px; }
+
+  textarea {
+    width: 100%;
+    min-height: 460px;
+    resize: vertical;
+    background: #121319;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 13px;
+    font: 13px/1.6 var(--mono);
+    tab-size: 2;
+  }
+  textarea:focus { outline: none; border-color: var(--accent-dim); }
+  textarea.drop { border-color: var(--accent); background: #171922; }
+
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 13px; }
+  button {
+    font: inherit;
+    font-weight: 550;
+    border-radius: 6px;
+    padding: 9px 17px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent-dim); }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1b1403;
+  }
+  button.primary:hover:not(:disabled) { background: #d9a74b; }
+  button:disabled { opacity: .45; cursor: default; }
+
+  .hint { color: var(--dim); font-size: 12.5px; }
+  .empty { color: var(--dim); padding: 28px 4px; text-align: center; }
+
+  .name { font-size: 21px; font-weight: 600; margin: 0 0 2px; }
+  .meta { color: var(--dim); font-size: 13.5px; margin-bottom: 14px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 4px;
+    text-align: center;
+  }
+  .stat b { display: block; font-size: 16px; font-weight: 600; }
+  .stat span {
+    display: block;
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-top: 1px;
+  }
+
+  .group { margin-top: 15px; }
+  .group > h3 {
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 0 0 7px;
+    font-weight: 600;
+  }
+  ul.entries { list-style: none; margin: 0; padding: 0; }
+  ul.entries li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    margin-bottom: 5px;
+    background: var(--panel-2);
+  }
+  ul.entries .label { font-weight: 550; }
+  ul.entries .num { font: 12.5px var(--mono); color: var(--accent); white-space: nowrap; }
+
+  .note {
+    border-radius: 6px;
+    padding: 11px 13px;
+    margin-bottom: 13px;
+    font-size: 13.5px;
+    border: 1px solid;
+  }
+  .note.ok { border-color: #3c5736; background: #1b2419; color: #b6d6aa; }
+  .note.warn { border-color: #5c4a22; background: #251f12; color: #e8ca8a; }
+  .note.bad { border-color: #5e3029; background: #241715; color: #e6a79c; }
+  .note b { display: block; margin-bottom: 4px; }
+  .note ul { margin: 6px 0 0; padding-left: 19px; }
+  .note li { font: 12.5px var(--mono); margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mob<span>-</span>Konverter</h1>
+  <div class="sub">Statblock einfügen → Foundry-NPC herunterladen · dnd5e 5.3.3</div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Statblock</h2>
+    <div class="body">
+      <textarea id="input" spellcheck="false"
+        placeholder="Statblock hier einfügen — oder eine .txt-Datei hierher ziehen.
+
+Beispiel:
+
+Goblin Boss
+Small humanoid (goblinoid), neutral evil
+Armor Class 17 (chain shirt, shield)
+Hit Points 21 (6d6)
+Speed 30 ft.
+STR DEX CON INT WIS CHA
+10 (+0) 14 (+2) 10 (+0) 10 (+0) 8 (-1) 10 (+0)
+Skills Stealth +6
+Senses darkvision 60 ft., passive Perception 9
+Languages Common, Goblin
+Challenge 1 (200 XP)
+..."></textarea>
+      <div class="row">
+        <button class="primary" id="convert">Umwandeln</button>
+        <button id="demo">Beispiel laden</button>
+        <button id="clear">Leeren</button>
+      </div>
+      <div class="row hint">
+        Erkennt beide Statblock-Generationen, 2014 und 2024. Mehrere Statblöcke nacheinander gehen auch — getrennt wird automatisch.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Ergebnis</h2>
+    <div class="body" id="output">
+      <div class="empty">Noch nichts umgewandelt.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+/*__BUNDLE__*/
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var convertAll = require('./convert').convertAll;
+
+  var input = document.getElementById('input');
+  var output = document.getElementById('output');
+  // Everything the last run produced, and which creature is on screen.
+  var results = [];
+  var selected = 0;
+
+  var DEMO = [
+    'Goblin Boss',
+    'Small humanoid (goblinoid), neutral evil',
+    'Armor Class 17 (chain shirt, shield)',
+    'Hit Points 21 (6d6)',
+    'Speed 30 ft.',
+    'STR DEX CON INT WIS CHA',
+    '10 (+0) 14 (+2) 10 (+0) 10 (+0) 8 (-1) 10 (+0)',
+    'Skills Stealth +6',
+    'Senses darkvision 60 ft., passive Perception 9',
+    'Languages Common, Goblin',
+    'Challenge 1 (200 XP)',
+    'Nimble Escape. The goblin can take the Disengage or Hide action as a bonus action on each of its turns.',
+    'Actions',
+    'Multiattack. The goblin makes two attacks with its scimitar. The second attack has disadvantage.',
+    'Scimitar. Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) slashing damage.',
+    'Javelin. Melee or Ranged Weapon Attack: +4 to hit, reach 5 ft. or range 30/120 ft., one target. Hit: 5 (1d6 + 2) piercing damage.',
+    'Reactions',
+    'Redirect Attack. When a creature the goblin can see targets it with an attack, the goblin chooses another goblin within 5 feet of it. The two goblins swap places, and the chosen goblin becomes the target instead.'
+  ].join('\n');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function crLabel(cr) {
+    if (cr === null || cr === undefined) return '?';
+    if (cr === 0.125) return '1/8';
+    if (cr === 0.25) return '1/4';
+    if (cr === 0.5) return '1/2';
+    return String(cr);
+  }
+
+  function signed(n) { return (n >= 0 ? '+' : '') + n; }
+
+  var SKILL_LABEL = {
+    acr: 'Akrobatik', ani: 'Umgang mit Tieren', arc: 'Arkane Kunde',
+    ath: 'Athletik', dec: 'Täuschen', his: 'Geschichte', ins: 'Motiv erkennen',
+    itm: 'Einschüchtern', inv: 'Nachforschen', med: 'Heilkunde', nat: 'Naturkunde',
+    prc: 'Wahrnehmung', prf: 'Auftreten', per: 'Überzeugen', rel: 'Religion',
+    slt: 'Fingerfertigkeit', ste: 'Heimlichkeit', sur: 'Überlebenskunst'
+  };
+
+  var SENSE_LABEL = {
+    darkvision: 'Dunkelsicht', blindsight: 'Blindsicht',
+    tremorsense: 'Erschütterungssinn', truesight: 'Wahrer Blick'
+  };
+
+  var MOVE_LABEL = {
+    walk: 'Gehen', fly: 'Fliegen', swim: 'Schwimmen',
+    climb: 'Klettern', burrow: 'Graben'
+  };
+
+  var SIZE_LABEL = {
+    tiny: 'Winzig', sm: 'Klein', med: 'Mittelgroß',
+    lg: 'Groß', huge: 'Riesig', grg: 'Gigantisch'
+  };
+
+  /** Lines worth checking before the import, left out when empty. */
+  function detailRows(sb) {
+    var rows = [];
+    var saves = Object.keys(sb.saves);
+    if (saves.length) {
+      rows.push(['Rettungswürfe', saves.map(function (k) {
+        return k.toUpperCase() + ' ' + signed(sb.saves[k]);
+      }).join(', ')]);
+    }
+    var skills = Object.keys(sb.skills);
+    if (skills.length) {
+      rows.push(['Fertigkeiten', skills.map(function (k) {
+        return (SKILL_LABEL[k] || k) + ' ' + signed(sb.skills[k]);
+      }).join(', ')]);
+    }
+    var senses = [];
+    ['darkvision', 'blindsight', 'tremorsense', 'truesight'].forEach(function (k) {
+      if (sb.senses[k]) senses.push((SENSE_LABEL[k] || k) + ' ' + sb.senses[k] + ' ft');
+    });
+    if (senses.length) rows.push(['Sinne', senses.join(', ')]);
+    if (sb.languages.value.length || sb.languages.custom) {
+      rows.push(['Sprachen', sb.languages.value.concat(
+        sb.languages.custom ? [sb.languages.custom] : []).join(', ')]);
+    }
+    var speeds = [];
+    ['walk', 'fly', 'swim', 'climb', 'burrow'].forEach(function (k) {
+      if (sb.speed[k]) speeds.push((MOVE_LABEL[k] || k) + ' ' + sb.speed[k] + ' ft');
+    });
+    if (speeds.length) rows.push(['Bewegung', speeds.join(', ')]);
+    if (!rows.length) return '';
+    return '<div class="group"><h3>Weitere Werte</h3><ul class="entries">'
+      + rows.map(function (r) {
+        return '<li><span class="label">' + r[0] + '</span>'
+          + '<span class="num">' + esc(r[1]) + '</span></li>';
+      }).join('') + '</ul></div>';
+  }
+
+  /** One line per stat block entry, with its attack or save shown beside it. */
+  function entryList(entries) {
+    return entries.map(function (e) {
+      var detail = '';
+      if (e.attack) {
+        var dmg = e.attack.damage.map(function (d) { return d.formula; }).join(' + ');
+        detail = signed(e.attack.toHit) + (dmg ? '  ·  ' + dmg : '');
+      } else if (e.save) {
+        detail = 'RW ' + e.save.dc + ' ' + e.save.ability.toUpperCase();
+      } else if (e.uses) {
+        detail = e.uses.type === 'recharge'
+          ? 'Aufladen ' + e.uses.min + '-' + e.uses.max
+          : e.uses.count + '/' + e.uses.period;
+      }
+      return '<li><span class="label">' + esc(e.name) + '</span>'
+        + '<span class="num">' + esc(detail) + '</span></li>';
+    }).join('');
+  }
+
+  /** The spell list, grouped the way the stat block prints it. */
+  function spellBlocks(sb) {
+    if (!sb.spellcasting.length) return '';
+    var out = '';
+    sb.spellcasting.forEach(function (sc) {
+      var head = sc.innate ? 'Angeborenes Zaubern' : 'Zauberwirken';
+      var bits = [];
+      if (sc.ability) bits.push(sc.ability.toUpperCase());
+      if (sc.dc !== null) bits.push('SG ' + sc.dc);
+      if (sc.attack !== null) bits.push('Angriff ' + signed(sc.attack));
+      if (sc.casterLevel) bits.push('Grad ' + sc.casterLevel);
+
+      out += '<div class="group"><h3>' + head
+        + (bits.length ? ' — ' + esc(bits.join(' · ')) : '') + '</h3>'
+        + '<ul class="entries">'
+        + sc.groups.map(function (g) {
+          var label = g.mode === 'prepared'
+            ? (g.level === 0 ? 'Zaubertricks' : g.level + '. Grad')
+            : g.mode === 'atwill' ? 'Nach Belieben'
+              : g.perDay + '/Tag' + (g.each ? ' je' : '');
+          var count = g.slots !== null ? g.slots + ' Plätze' : g.spells.length + ' Zauber';
+          return '<li><span class="label">' + esc(label) + '</span>'
+            + '<span class="num">' + esc(count) + '</span></li>'
+            + '<li style="background:none;border:none;padding:2px 9px 7px;'
+            + 'display:block;font-size:13px;color:var(--dim)">'
+            + esc(g.spells.map(function (s) {
+              return s.name + (s.note ? ' (' + s.note + ')' : '');
+            }).join(', ')) + '</li>';
+        }).join('') + '</ul></div>';
+    });
+    return out;
+  }
+
+  function group(title, entries) {
+    if (!entries || !entries.length) return '';
+    return '<div class="group"><h3>' + title + '</h3>'
+      + '<ul class="entries">' + entryList(entries) + '</ul></div>';
+  }
+
+  /** The checks, errors first, each with its explanation. */
+  function findingBlock(findings, level) {
+    var mine = findings.filter(function (f) { return f.level === level; });
+    if (!mine.length) return '';
+    var head = level === 'error'
+      ? mine.length + ' Befund(e), die so nicht nach Foundry sollten'
+      : mine.length + ' Befund(e) zum Nachsehen';
+    return '<div class="note ' + (level === 'error' ? 'bad' : 'warn') + '">'
+      + '<b>' + head + '</b><ul style="list-style:none;padding:0;margin:6px 0 0">'
+      + mine.map(function (f) {
+        return '<li style="font:inherit;margin:0 0 7px">'
+          + '<b style="display:inline;margin:0">' + esc(f.title) + '</b><br>'
+          + '<span style="opacity:.82">' + esc(f.detail) + '</span></li>';
+      }).join('') + '</ul></div>';
+  }
+
+  function creatureHtml(sb, actor, findings) {
+    var html = '';
+
+    if (sb.unparsed.length) {
+      html += '<div class="note warn"><b>' + sb.unparsed.length
+        + ' Zeile(n) nicht zugeordnet</b>'
+        + 'Diese landen in keinem Feld. Meist ein Tippfehler oder ein Format, '
+        + 'das der Parser noch nicht kennt.<ul>'
+        + sb.unparsed.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('')
+        + '</ul></div>';
+    } else if (!findings.length) {
+      html += '<div class="note ok"><b>Vollständig erkannt</b>'
+        + 'Jede Zeile wurde einem Feld zugeordnet, und die Prüfungen sind '
+        + 'still geblieben.</div>';
+    }
+
+    html += findingBlock(findings, 'error');
+    html += findingBlock(findings, 'warn');
+
+    html += '<div class="name">' + esc(sb.name) + '</div>';
+    html += '<div class="meta">'
+      + esc([SIZE_LABEL[sb.size] || sb.size, sb.type,
+        sb.subtype ? '(' + sb.subtype + ')' : '',
+        sb.alignment ? '· ' + sb.alignment : '']
+        .filter(Boolean).join(' ')) + '</div>';
+
+    html += '<div class="stats">'
+      + '<div class="stat"><b>' + (sb.ac.value === null ? '?' : sb.ac.value) + '</b><span>RK</span></div>'
+      + '<div class="stat"><b>' + (sb.hp.average === null ? '?' : sb.hp.average) + '</b><span>TP</span></div>'
+      + '<div class="stat"><b>' + crLabel(sb.cr) + '</b><span>HG</span></div>'
+      + '<div class="stat"><b>' + signed(sb.pb) + '</b><span>ÜB</span></div>'
+      + '<div class="stat"><b>' + actor.items.length + '</b><span>Items</span></div>'
+      + '</div>';
+
+    html += '<div class="stats">'
+      + ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(function (k) {
+        var a = sb.abilities[k];
+        return '<div class="stat"><b>' + (a ? a.score : '—') + '</b><span>'
+          + k.toUpperCase() + ' ' + (a ? signed(a.mod) : '') + '</span></div>';
+      }).join('') + '</div>';
+
+    html += spellBlocks(sb);
+    html += detailRows(sb);
+    html += group('Eigenschaften', sb.traits);
+    html += group('Aktionen', sb.actions);
+    html += group('Bonusaktionen', sb.bonusActions);
+    html += group('Reaktionen', sb.reactions);
+    html += group('Legendäre Aktionen', sb.legendaryActions);
+    html += group('Hort-Aktionen', sb.lairActions);
+
+    html += '<div class="row">'
+      + '<button class="primary" id="download">JSON herunterladen</button>'
+      + '<button id="copy">In die Zwischenablage</button></div>'
+      + '<div class="row hint">In Foundry: Rechtsklick im Actors-Reiter → Import Data</div>';
+
+    return html;
+  }
+
+  var SCHOOL_NAMES = {
+    abj: 'Bannmagie', con: 'Beschwörung', div: 'Erkenntnismagie',
+    enc: 'Verzauberung', evo: 'Hervorrufung', ill: 'Illusion',
+    nec: 'Nekromantie', trs: 'Verwandlung'
+  };
+
+  var ACTIVATION_NAMES = { action: 'Aktion', bonus: 'Bonusaktion',
+    reaction: 'Reaktion', minute: 'Minute(n)', hour: 'Stunde(n)', day: 'Tag(e)' };
+
+  var DURATION_NAMES = { inst: 'Augenblicklich', round: 'Runde(n)',
+    turn: 'Zug/Züge', minute: 'Minute(n)', hour: 'Stunde(n)', day: 'Tag(e)',
+    month: 'Monat(e)', year: 'Jahr(e)', perm: 'Dauerhaft', disp: 'Bis gebannt',
+    spec: 'Speziell' };
+
+  function levelLabel(level) {
+    if (level === 0) return 'Zaubertrick';
+    if (level === null) return 'Grad ?';
+    return level + '. Grad';
+  }
+
+  function rangeLabel(range) {
+    if (range.units === 'self') return 'Selbst';
+    if (range.units === 'touch') return 'Berührung';
+    if (range.units === 'spec') return range.special || 'Speziell';
+    if (range.value === null) return '?';
+    return range.value + ' ft';
+  }
+
+  function durationLabel(duration) {
+    var unit = DURATION_NAMES[duration.units] || duration.units || '?';
+    if (duration.value === null) return unit;
+    return duration.value + ' ' + unit;
+  }
+
+  /** The panel for one spell: the header lines, then what it does. */
+  function spellHtml(sp, item, findings) {
+    var html = '';
+
+    if (sp.unparsed.length) {
+      html += '<div class="note bad"><b>Nicht erkannt</b><ul>'
+        + sp.unparsed.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('')
+        + '</ul></div>';
+    }
+
+    html += findingBlock(findings, 'error') + findingBlock(findings, 'warn');
+
+    if (!sp.unparsed.length && !findings.length) {
+      html += '<div class="note ok"><b>Vollständig erkannt</b>'
+        + 'Alle Kopfzeilen gelesen, keine Widersprüche gefunden.</div>';
+    }
+
+    html += '<div class="name">' + esc(sp.name) + '</div>'
+      + '<div class="meta">' + levelLabel(sp.level) + ' · '
+      + (SCHOOL_NAMES[sp.school] || sp.school || '?') + '</div>';
+
+    var komp = [];
+    if (sp.components.vocal) komp.push('V');
+    if (sp.components.somatic) komp.push('G');
+    if (sp.components.material) komp.push('M');
+
+    var rows = [
+      ['Zeitaufwand', (sp.activation.value || 1) + ' '
+        + (ACTIVATION_NAMES[sp.activation.type] || sp.activation.type || '?')],
+      ['Reichweite', rangeLabel(sp.range)],
+      ['Wirkungsdauer', durationLabel(sp.duration)],
+      ['Komponenten', komp.join(', ') || '–']
+    ];
+    if (sp.concentration) rows.push(['Konzentration', 'ja']);
+    if (sp.ritual) rows.push(['Ritual', 'ja']);
+    if (sp.area) rows.push(['Fläche', sp.area.size + ' ft ' + sp.area.type]);
+
+    html += '<ul class="entries">' + rows.map(function (r) {
+      return '<li><span class="label">' + r[0] + '</span>'
+        + '<span class="num">' + esc(String(r[1])) + '</span></li>';
+    }).join('') + '</ul>';
+
+    if (sp.components.materials) {
+      html += '<div class="hint">Material: ' + esc(sp.components.materials) + '</div>';
+    }
+
+    var wirkung = [];
+    if (sp.attack) {
+      wirkung.push((sp.attack.kind === 'ranged' ? 'Fernkampf' : 'Nahkampf')
+        + '-Zauberangriff');
+    }
+    if (sp.save) wirkung.push('Rettungswurf ' + sp.save.ability.toUpperCase()
+      + (sp.onSave === 'half' ? ' (halber Schaden bei Erfolg)' : ''));
+    if (sp.healing) wirkung.push('Heilung ' + sp.healing.formula);
+    sp.damage.forEach(function (d) {
+      wirkung.push('Schaden ' + d.formula + ' ' + d.type);
+    });
+
+    if (wirkung.length) {
+      html += '<div class="group">Wirkung</div><ul class="entries">'
+        + wirkung.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('')
+        + '</ul>';
+    } else {
+      html += '<div class="hint" style="margin-top:10px">Keine Mechanik erkannt – '
+        + 'der Zauber wird als reiner Beschreibungstext angelegt.</div>';
+    }
+
+    if (sp.higherLevels) {
+      html += '<div class="group">Auf höheren Graden</div>'
+        + '<div class="hint">' + esc(sp.higherLevels) + '</div>';
+    }
+
+    html += '<div class="row">'
+      + '<button class="primary" id="download">JSON herunterladen</button>'
+      + '<button id="copy">In die Zwischenablage</button></div>'
+      + '<div class="row hint">In Foundry: im Items-Reiter einen Zauber anlegen, '
+      + 'dann Rechtsklick → Import Data</div>';
+
+    return html;
+  }
+
+  /** One clickable row per creature, when the text held more than one. */
+  function chooserHtml() {
+    return '<div class="note" style="border-color:var(--line);background:var(--panel-2);'
+      + 'color:var(--ink)"><b>' + results.length + ' '
+      + (isSpells() ? 'Zauber' : 'Kreaturen') + ' erkannt</b>'
+      + '<div class="hint" style="margin-bottom:9px">Getrennt wurde an der '
+      + (isSpells() ? 'Zeile mit Grad und Schule' : 'Typzeile')
+      + ' oder an einer Zeile aus drei Strichen.</div>'
+      + '<ul class="entries" style="margin-bottom:10px">'
+      + results.map(function (r, i) {
+        var sb = isSpells() ? r.spell : r.statblock;
+        var errors = r.findings.filter(function (f) { return f.level === 'error'; }).length;
+        var mark = errors ? '<span style="color:var(--bad)">● ' + errors + '</span>'
+          : r.findings.length ? '<span style="color:var(--warn)">● ' + r.findings.length + '</span>'
+            : '<span style="color:var(--ok)">●</span>';
+        return '<li data-pick="' + i + '" style="cursor:pointer;'
+          + (i === selected ? 'border-color:var(--accent-dim);background:#2b2a24' : '') + '">'
+          + '<span class="label">' + esc(sb.name) + '</span>'
+          + '<span class="num">'
+          + (isSpells()
+            ? levelLabel(sb.level) + '  ·  ' + (SCHOOL_NAMES[sb.school] || '?')
+            : 'HG ' + crLabel(sb.cr) + '  ·  RK ' + (sb.ac.value === null ? '?' : sb.ac.value)
+              + '  ·  TP ' + (sb.hp.average === null ? '?' : sb.hp.average))
+          + '  ' + mark + '</span></li>';
+      }).join('') + '</ul>'
+      + '<button id="downloadAll">Alle ' + results.length + ' herunterladen</button></div>';
+  }
+
+  /** Draws the result panel and hangs the buttons on it. */
+  /** True when this text held spells rather than creatures. */
+  function isSpells() {
+    return results.length > 0 && results[0].kind === 'spell';
+  }
+
+  /** The document that goes into the file: an actor or a spell item. */
+  function docOf(i) {
+    return isSpells() ? results[i].item : results[i].actor;
+  }
+
+  function show() {
+    var r = results[selected];
+    output.innerHTML = (results.length > 1 ? chooserHtml() : '')
+      + (isSpells()
+        ? spellHtml(r.spell, r.item, r.findings)
+        : creatureHtml(r.statblock, r.actor, r.findings));
+
+    document.getElementById('download').addEventListener('click', function () {
+      downloadOne(selected);
+    });
+    document.getElementById('copy').addEventListener('click', copy);
+
+    if (results.length > 1) {
+      document.getElementById('downloadAll').addEventListener('click', downloadAll);
+      [].forEach.call(output.querySelectorAll('[data-pick]'), function (li) {
+        li.addEventListener('click', function () {
+          selected = Number(li.getAttribute('data-pick'));
+          show();
+        });
+      });
+    }
+  }
+
+  function filename(name) {
+    var safe = String(name).replace(/[^A-Za-z0-9äöüÄÖÜß -]/g, '').trim();
+    return (safe || 'npc') + '.json';
+  }
+
+  /**
+   * Names the file, keeping creatures of the same name apart.
+   * "Mage" turns up in several books, and two downloads of that name would
+   * land on top of each other in the download folder.
+   */
+  function filenameFor(i) {
+    var nameOf = function (j) {
+      return isSpells() ? results[j].spell.name : results[j].statblock.name;
+    };
+    var name = nameOf(i);
+    var same = 0;
+    for (var k = 0; k < i; k++) {
+      if (nameOf(k) === name) same++;
+    }
+    return filename(same ? name + ' ' + (same + 1) : name);
+  }
+
+  function downloadOne(i) {
+    var blob = new Blob([JSON.stringify(docOf(i), null, 2) + '\n'],
+      { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filenameFor(i);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /*
+   * Browsers refuse a burst of downloads from one click, so they go out one
+   * every 300 ms. The browser still asks once whether it may save several
+   * files; that prompt is the browser's, not ours.
+   */
+  function downloadAll() {
+    var btn = document.getElementById('downloadAll');
+    btn.disabled = true;
+    results.forEach(function (_, i) {
+      setTimeout(function () {
+        downloadOne(i);
+        if (i === results.length - 1) {
+          btn.textContent = results.length + ' heruntergeladen';
+        }
+      }, i * 300);
+    });
+  }
+
+  function copy() {
+    var btn = document.getElementById('copy');
+    navigator.clipboard.writeText(JSON.stringify(docOf(selected), null, 2)).then(
+      function () {
+        btn.textContent = 'Kopiert';
+        setTimeout(function () { btn.textContent = 'In die Zwischenablage'; }, 1600);
+      },
+      function () { btn.textContent = 'Ging nicht'; }
+    );
+  }
+
+  function run() {
+    var text = input.value.trim();
+    if (!text) {
+      output.innerHTML = '<div class="empty">Noch nichts umgewandelt.</div>';
+      return;
+    }
+    try {
+      results = convertAll(text);
+    } catch (err) {
+      output.innerHTML = '<div class="note bad"><b>Fehler beim Umwandeln</b>'
+        + esc(err && err.message ? err.message : String(err)) + '</div>';
+      return;
+    }
+    var ersterName = results.length
+      ? (results[0].kind === 'spell' ? results[0].spell.name : results[0].statblock.name)
+      : '';
+    if (!results.length || !ersterName) {
+      output.innerHTML = '<div class="note bad"><b>Kein Name erkannt</b>'
+        + 'Die erste Zeile muss der Name des Monsters oder des Zaubers sein.</div>';
+      results = [];
+      return;
+    }
+    selected = 0;
+    show();
+  }
+
+  document.getElementById('convert').addEventListener('click', run);
+  document.getElementById('demo').addEventListener('click', function () {
+    input.value = DEMO;
+    run();
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    input.value = '';
+    results = [];
+    run();
+    input.focus();
+  });
+
+  // Ctrl+Enter converts without reaching for the mouse.
+  input.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+  });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    input.addEventListener(ev, function (e) {
+      e.preventDefault();
+      input.classList.add('drop');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    input.addEventListener(ev, function () { input.classList.remove('drop'); });
+  });
+  input.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { input.value = reader.result; run(); };
+    reader.readAsText(file);
+  });
+}());
+</script>
+</body>
+</html>
