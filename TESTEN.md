@@ -145,6 +145,48 @@ Sonderfeld ist leer.
 Gegengeprüft am Adult Red Dragon aus `dnd5e.monsters`: dort steht dieselbe
 `formula: "5"`, aus der das System `Recharge 5–6` macht.
 
+---
+
+## Testfall 8: Einen NPC würfeln
+
+Im Actors-Reiter unten **Statblock einfügen** drücken. Oben im Dialog sitzt
+der Kasten **Zufalls-NPC**.
+
+1. Alles auf *Zufall* lassen und **Würfeln** drücken.
+
+*Stimmt, wenn:* im Textfeld ein vollständiger deutscher Statblock steht, die
+Zeile darunter *Gewürfelt: Name – Art, Volk, HG x* meldet, und in der Liste
+**eine Kreatur mit grünem Punkt** erscheint. Gelb oder rot heißt: Der
+Generator rechnet irgendwo falsch — dann bitte den Text schicken, die Befunde
+stehen gleich darunter im Klartext.
+
+2. **Art: Händler**, **Volk: Zwerg**, HG auf *Zufall*, würfeln.
+
+*Stimmt, wenn:* der Statblock `Mittelgroßer Humanoid (Zwerg)` nennt und unter
+den Eigenschaften **Laden** und **Feilschen** stehen, mit einem Ladennamen und
+einer Ware.
+
+3. Zehnmal hintereinander auf **Würfeln** drücken.
+
+*Stimmt, wenn:* die Auswahlfelder ihre Einstellung behalten und jedes Mal ein
+anderer NPC herauskommt — nicht zehnmal derselbe Zwerg.
+
+4. Einen gewürfelten NPC anhaken und **Angehakte anlegen**.
+
+*Stimmt, wenn:* er im Actors-Reiter liegt, auf dem Blatt die Werte aus dem
+Text stehen und Auftreten, Antrieb und Geheimnis als Eigenschaften unter den
+Features zu finden sind.
+
+5. **Art: Monster**, **Volk: Oger**, **HG: 2**, würfeln und anlegen.
+
+*Stimmt, wenn:* oben `Großer Riese (Oger)` steht, die Aktionen einen
+**Mehrfachangriff** nennen und der Angriff auf dem Blatt wirklich würfelt.
+
+Die Gegenprobe am Kompendium meldet bei gewürfelten NPCs nichts: Deren Namen
+stehen in keinem Kompendium. Das ist richtig so und kein Fehler.
+
+---
+
 ## Wenn etwas nicht klappt
 
 Mit **F12** die Konsole öffnen und das Makro erneut ausführen. Fehler

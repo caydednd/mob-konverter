@@ -148,6 +148,52 @@
 .mob-konverter .mk-dot.mk-warn { color: #b8860b; }
 .mob-konverter .mk-dot.mk-ok { color: #3b7a3b; }
 
+/* The generator sits above the text box and is kept visually apart from it. */
+
+.mob-konverter .mk-gen {
+  margin: 0;
+  padding: 6px 10px 9px;
+  border: 1px solid var(--color-border-light-tertiary, #bbb);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.mob-konverter .mk-gen legend {
+  padding: 0 5px;
+  font-weight: bold;
+  font-size: var(--font-size-13, 13px);
+}
+
+.mob-konverter .mk-gen-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.mob-konverter .mk-gen-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 110px;
+  font-size: var(--font-size-12, 12px);
+  opacity: 0.9;
+}
+
+.mob-konverter .mk-gen-row select {
+  width: 100%;
+}
+
+.mob-konverter .mk-gen-row button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.mob-konverter .mk-gen .mk-hint {
+  margin-top: 7px;
+  font-size: var(--font-size-12, 12px);
+}
+
 /* The button in the directory footer, beside the other importers'. */
 button.mk-open {
   width: 100%;

@@ -177,6 +177,50 @@ function compareHtml(v) {
     + '</ul>';
 }
 
+/* --- Zufalls-NPC --------------------------------------------------------- *
+ *
+ * The generator writes a stat block as text and nothing else, so what it
+ * rolls goes through the same parser, the same checks and the same create
+ * button as a stat block pasted out of a book. The dialog only fills the box
+ * and presses Lesen.
+ */
+
+/** The dropdowns, built from the generator's own tables rather than repeated here. */
+function genControls(gen) {
+  const o = require('npcgen').generatorOptions();
+  const sel = (value, current) => (String(value) === String(current) ? ' selected' : '');
+
+  const roles = ['<option value="">Zufall</option>']
+    .concat(o.roles.map((r) => `<option value="${r.key}"${sel(r.key, gen.role)}>${esc(r.label)}</option>`))
+    .join('');
+
+  const group = (label, list) => `<optgroup label="${label}">`
+    + list.map((r) => `<option value="${r.key}"${sel(r.key, gen.race)}>${esc(r.label)}</option>`).join('')
+    + '</optgroup>';
+  const races = ['<option value="">Zufall</option>']
+    .concat(group('Völker', o.races.filter((r) => r.pools.includes('volk'))))
+    .concat(group('Monster', o.races.filter((r) => r.pools.includes('monster'))))
+    .join('');
+
+  const crs = ['<option value="">Zufall</option>']
+    .concat(o.crs.map((c) => `<option value="${c.value}"${sel(c.value, gen.cr)}>${esc(c.label)}</option>`))
+    .join('');
+
+  return '<fieldset class="mk-gen">'
+    + '<legend><i class="fa-solid fa-dice-d20"></i> Zufalls-NPC</legend>'
+    + '<div class="mk-gen-row">'
+    + `<label>Art <select class="mk-gen-role">${roles}</select></label>`
+    + `<label>Volk <select class="mk-gen-race">${races}</select></label>`
+    + `<label>HG <select class="mk-gen-cr">${crs}</select></label>`
+    + '<button type="button" class="mk-primary" data-action="roll">'
+    + '<i class="fa-solid fa-dice-d20"></i> Würfeln</button>'
+    + '</div>'
+    + '<p class="mk-hint">Was auf <em>Zufall</em> steht, wird ausgewürfelt. Der '
+    + 'fertige Statblock landet im Feld darunter und ist schon gelesen - er '
+    + 'lässt sich vor dem Anlegen noch von Hand ändern.</p>'
+    + '</fieldset>';
+}
+
 class KonverterApp extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: MODULE_ID,
@@ -189,6 +233,7 @@ class KonverterApp extends ApplicationV2 {
       create: KonverterApp.onCreate,
       pick: KonverterApp.onPick,
       clear: KonverterApp.onClear,
+      roll: KonverterApp.onRoll,
     },
   };
 
@@ -204,6 +249,14 @@ class KonverterApp extends ApplicationV2 {
    * creature and then looking at another one quietly brought it back.
    */
   taken = new Set();
+
+  /*
+   * What the generator's dropdowns are set to. Kept here for the same reason
+   * as the ticks: the dialog redraws itself from scratch, and a choice that
+   * lives only in the DOM is gone the moment it does - rolling twice in a row
+   * would quietly fall back to Zufall.
+   */
+  gen = { role: '', race: '', cr: '' };
 
   /*
    * The compendium check, per row. It costs a compendium read and a
@@ -222,6 +275,11 @@ class KonverterApp extends ApplicationV2 {
       box.value = this.text;
       box.addEventListener('input', (ev) => { this.text = ev.target.value; });
     }
+    // A dropdown changed and then left alone must survive the next redraw.
+    for (const [cls, key] of [['.mk-gen-role', 'role'], ['.mk-gen-race', 'race'], ['.mk-gen-cr', 'cr']]) {
+      const node = content.querySelector(cls);
+      if (node) node.addEventListener('change', (ev) => { this.gen[key] = ev.target.value; });
+    }
   }
 
   folderOptions() {
@@ -237,6 +295,8 @@ class KonverterApp extends ApplicationV2 {
     const spells = this.results[0]?.kind === 'spell';
 
     let html = '<div class="mk-wrap">';
+
+    html += genControls(this.gen);
 
     html += '<p class="mk-hint">Text einfügen und auf <em>Lesen</em> drücken. '
       + 'Ob es Kreaturen oder Zauber sind, erkennt der Konverter selbst.</p>'
@@ -364,6 +424,59 @@ class KonverterApp extends ApplicationV2 {
     if (this.selected === i) this.render();
   }
 
+  /** Reads the dropdowns into the state that outlives the redraw. */
+  rememberChoices() {
+    const el = this.element;
+    if (!el) return;
+    const value = (cls) => {
+      const node = el.querySelector(cls);
+      return node ? node.value : '';
+    };
+    this.gen = {
+      role: value('.mk-gen-role'),
+      race: value('.mk-gen-race'),
+      cr: value('.mk-gen-cr'),
+    };
+  }
+
+  /**
+   * Rolls an NPC, puts it in the box and reads it straight away.
+   *
+   * Reading it is the point: the checks run, the compendium is asked, and
+   * whatever the generator got wrong is on screen before anything reaches
+   * the world. A rolled creature is held to the same standard as a pasted one.
+   */
+  static async onRoll() {
+    this.rememberChoices();
+
+    let rolled;
+    try {
+      rolled = require('npcgen').generateNpc({
+        role: this.gen.role || null,
+        race: this.gen.race || null,
+        cr: this.gen.cr === '' ? null : Number(this.gen.cr),
+      });
+    } catch (err) {
+      this.message = { level: 'mk-bad', text: `Würfeln fehlgeschlagen: ${err.message}` };
+      console.error('Mob-Konverter:', err);
+      return this.render();
+    }
+
+    this.text = rolled.text;
+    const box = this.element.querySelector('.mk-input');
+    if (box) box.value = this.text;
+
+    await KonverterApp.onRead.call(this);
+
+    // onRead clears the message line, so the result is said afterwards.
+    const m = rolled.meta;
+    this.message = {
+      level: 'mk-ok',
+      text: `Gewürfelt: ${m.name} - ${m.roleLabel}, ${m.raceLabel}, HG ${m.crLabel}`,
+    };
+    return this.render();
+  }
+
   static onClear() {
     this.text = '';
     this.results = [];
@@ -448,6 +561,7 @@ Hooks.once('ready', () => {
   window.MobKonverter = Object.assign(window.MobKonverter || {}, {
     convertAll: require('convert').convertAll,
     convert: require('convert').convert,
+    generateNpc: require('npcgen').generateNpc,
     open: () => new KonverterApp().render(true),
     App: KonverterApp,
   });

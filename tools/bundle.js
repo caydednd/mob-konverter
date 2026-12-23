@@ -20,6 +20,7 @@ const MODULES = [
   'parser', 'compendium', 'foundry', 'flags', 'effects', 'actor', 'items',
   'checks',
   'split', 'spelltext', 'spellitem', 'spellsplit', 'convert',
+  'npcgen',
 ];
 
 /** A tiny CommonJS loader, enough for our own relative requires. */

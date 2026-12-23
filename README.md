@@ -417,6 +417,7 @@ Items-Reiter — dort, wo die anderen Importer ihre Knöpfe auch hinhängen.
 - Ampel je Zeile: grün, gelb mit Anzahl, rot mit Anzahl
 - Die Befunde der Prüfung und nicht zugeordnete Zeilen im Klartext
 - Zielordner wählbar — Actor-Ordner bei Kreaturen, Item-Ordner bei Zaubern
+- Einen NPC würfeln, wenn gerade keiner zur Hand ist
 
 Die erzeugten IDs werden vor dem Anlegen verworfen. Sie sind für eine Datei
 auf der Platte gedacht; in einer laufenden Welt vergibt Foundry eigene, und
@@ -425,6 +426,45 @@ eine mitgebrachte ID würde mit dem kollidieren, was sie dort schon trägt.
 Nach dem Anlegen werden die Haken der angelegten Einträge entfernt. Sonst
 macht ein zweiter Druck auf denselben Knopf eine zweite Kopie, und das
 fällt erst im Actors-Reiter auf.
+
+### Zufalls-NPC
+
+Oben im Dialog sitzt ein Kasten mit drei Auswahlfeldern und dem Knopf
+**Würfeln**. Was auf *Zufall* steht, wird ausgewürfelt:
+
+| Feld | Auswahl |
+|---|---|
+| Art | Monster, Händler, Stadtvolk, Wache |
+| Volk | 16 Völker, nach *Völker* und *Monster* gruppiert |
+| HG | 0 bis 5 |
+
+Heraus kommt kein fertiger Actor, sondern **Statblock-Text** im Eingabefeld
+— schon gelesen, mit Ampel und Prüfung darunter. Das ist Absicht: Der
+gewürfelte NPC läuft durch denselben Parser, dieselbe Prüfung und denselben
+Anlegen-Knopf wie ein eingefügter. Es gibt keinen zweiten Weg in die Welt,
+der eigene Fehler haben könnte, und vor dem Anlegen lässt sich der Text noch
+von Hand ändern.
+
+Der Generator rechnet alles aus, was zusammenpassen muss: Trefferpunkte aus
+Trefferwürfeln und Konstitution, passive Wahrnehmung aus der Fertigkeit oder
+dem Weisheitsmodifikator, Angriffsbonus aus Attribut und Übungsbonus für den
+Herausforderungsgrad. Dass das stimmt, prüft nicht der Generator selbst,
+sondern `checks.js` — der Test fährt jede Kombination aus Art und Volk durch
+die Prüfung und verlangt, dass sie schweigt. Ein Rechenfehler im Generator
+fällt damit beim Testlauf auf und nicht am Spieltisch.
+
+Dazu kommt das, was auf dem Blatt eigentlich zählt: Auftreten, Eigenart,
+Antrieb und ein Geheimnis, bei Händlern zusätzlich der Laden mit Ware und
+Feilsch-Eigenart, bei Monstern statt der Biografie ein Grund, warum sie hier
+sind. Alles als Eigenschaften, also als Items auf dem Blatt.
+
+`window.MobKonverter.generateNpc({ role, race, cr, seed })` gibt dasselbe auf
+der Konsole. Mit `seed` kommt zweimal derselbe NPC heraus — dafür ist er da:
+Ohne ihn würde ein Test mal bestehen und mal nicht, und ein Durchlauf, der
+fehlschlägt, ließe sich nicht noch einmal ansehen.
+
+Die Webseite hat den Generator **nicht**. Sie bekommt denselben Code über das
+Bündel mitgeliefert, nur keine Oberfläche dafür.
 
 ### Ein Bündel, drei Oberflächen
 
@@ -679,6 +719,7 @@ Monstern: Goblin Boss (STR +0, DEX +2) zeigt `1d6 + 2`, Junger roter Drache
 | `tools/bundle.js` | Packt `src/` für Browser und Foundry |
 | `tools/module/` | Der Foundry-Dialog und sein Manifest |
 | `src/constants.js` | Foundry-Schlüssel, CR-Tabelle |
+| `src/npcgen.js` | Zufalls-NPC: Völker, Rollen, Beiwerk, Statblock-Text |
 
 ## Tests
 
